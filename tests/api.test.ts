@@ -1,7 +1,8 @@
 import { it, expect } from 'vitest'
 import { unzipSync } from 'fflate'
 process.env.SQLITE_PATH = ':memory:'
-delete process.env.DATABASE_URL
+if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
+else delete process.env.DATABASE_URL
 delete process.env.S3_BUCKET
 const { init } = await import('../server/store')
 const { processNext } = await import('../server/desk')

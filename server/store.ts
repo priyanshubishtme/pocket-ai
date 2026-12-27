@@ -35,6 +35,21 @@ export async function init() {
   )
   await query('CREATE TABLE IF NOT EXISTS vouch_files (hash text PRIMARY KEY, content bytea NOT NULL)')
   await query('CREATE TABLE IF NOT EXISTS vouch_readings (hash text PRIMARY KEY, payload text NOT NULL)')
+  if (sql) {
+    await query(`CREATE OR REPLACE FUNCTION vouch_refuse_rewrite() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'Vouch records are append only'; END $$`)
+    for (const table of ['vouch_events', 'vouch_files', 'vouch_readings']) {
+      await query(`CREATE OR REPLACE TRIGGER refuse_rewrite BEFORE UPDATE OR DELETE OR TRUNCATE ON ${table}
+        FOR EACH STATEMENT EXECUTE FUNCTION vouch_refuse_rewrite()`)
+    }
+  } else {
+    for (const table of ['vouch_events', 'vouch_files', 'vouch_readings']) {
+      for (const op of ['UPDATE', 'DELETE']) {
+        db!.exec(`CREATE TRIGGER IF NOT EXISTS block_${op}_${table} BEFORE ${op} ON ${table}
+          BEGIN SELECT RAISE(ABORT,'Vouch records are append only'); END`)
+      }
+    }
+  }
 }
 export async function save(bytes: Buffer) {
   const hash = digest(bytes)

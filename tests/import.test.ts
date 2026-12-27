@@ -8,7 +8,7 @@ beforeAll(() => {
   delete process.env.S3_BUCKET
 })
 it('reads all the invoices and references from the actual sample ZIP', async () => {
-  const { init, load, digest } = await import('../server/store')
+  const { init, load, digest, query } = await import('../server/store')
   const { seed, ingest, storeFiles } = await import('../server/import')
   await init()
   const files = await storeFiles([{ name: 'demo.zip', data: seed }], true)
@@ -20,6 +20,9 @@ it('reads all the invoices and references from the actual sample ZIP', async () 
   expect(verify(batch, defaults).filter((r) => r.status === 'Pass')).toHaveLength(12)
   expect(digest(await load(files[0].hash))).toBe(files[0].hash)
   await expect(
-    storeFiles([{ name: 'random.pdf', data: Buffer.from('untrusted') }], true),
+    storeFiles([{ name: 'random.pdf', data: Buffer.from('%PDF-untrusted') }], true),
   ).rejects.toThrow('original sample')
+  await expect(
+    query('UPDATE vouch_files SET content=$1 WHERE hash=$2', Buffer.from('changed'), files[0].hash),
+  ).rejects.toThrow('append only')
 }, 20000)

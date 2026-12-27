@@ -63,6 +63,13 @@ export async function storeFiles(input: Upload[], demo: boolean) {
     const type = types[name.split('.').pop()!.toLowerCase()]
     if (!type || !Object.hasOwn(types, name.split('.').pop()!.toLowerCase()) || !f.data.length)
       throw new InputError('Unsupported or empty file. Use PDF, JPG, PNG or CSV.')
+    const signatures: Record<string, number[]> = {
+      'application/pdf': [37, 80, 68, 70, 45],
+      'image/jpeg': [255, 216, 255],
+      'image/png': [137, 80, 78, 71, 13, 10, 26, 10],
+    }
+    if (signatures[type]?.some((v, i) => v !== f.data[i]))
+      throw new InputError('The contents of ' + name + ' do not match its file type.')
     if (demo && !known.has(digest(f.data)))
       throw new InputError(
         'Use the original sample files in the demo. Private desks accept other files.',
@@ -99,8 +106,15 @@ export async function ingest(files: Source[]) {
     )
       throw new InputError('Include one each of orders.csv, suppliers.csv and debits.csv.')
     try {
+      const schema =
+        name === 'orders.csv' ? orderSchema : name === 'suppliers.csv' ? supplierSchema : debitSchema
+      let validHeader = false
       const rows = parse(await load(f.hash), {
-        columns: true,
+        columns: (headers: string[]) => {
+          validHeader = [...headers].sort().join(',') === Object.keys(schema.shape).sort().join(',')
+          if (!validHeader) throw new Error()
+          return headers
+        },
         skip_empty_lines: true,
         trim: true,
         bom: true,
@@ -113,7 +127,7 @@ export async function ingest(files: Source[]) {
         max_record_size: 4096,
         to: 10001,
       })
-      if (rows.length > 10000) throw new Error()
+      if (!validHeader || rows.length > 10000) throw new Error()
       if (name === 'orders.csv') batch.records.orders = orderSchema.array().parse(rows)
       if (name === 'suppliers.csv') batch.records.suppliers = supplierSchema.array().min(1).parse(rows)
       if (name === 'debits.csv') batch.records.debits = debitSchema.array().parse(rows)
