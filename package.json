@@ -12,7 +12,8 @@
     "worker": "tsx --env-file-if-exists=.env server/worker.ts",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "tsx server/seed.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",
