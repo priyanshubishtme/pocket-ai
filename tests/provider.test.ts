@@ -62,6 +62,15 @@ it('binds the private desk to a configured reviewer and rejects tampered session
   const cookie = (await login(reviewer)).headers['set-cookie']!.toString().split(';')[0]
   const get = (cookie: string) => app.inject({ url: '/api/desk', headers: { cookie } })
   expect((await get(cookie)).json()).toMatchObject({ by: 'Priya', demo: false })
+  vi.stubEnv('MODEL_KEY', '')
+  const result = await app.inject({
+    url: '/api/import',
+    method: 'POST',
+    headers: { 'x-vouch': 'desk', cookie },
+    payload: { revision: 0, files: [{ name: 'test.pdf', data: 'dGVzdA==' }] },
+  })
+  expect(result.json().error).toMatch(/Connect the extraction provider/)
+  expect((await get(cookie)).json().revision).toBe(0)
   expect((await get(cookie + '0')).statusCode).toBe(400)
   await app.close()
 })

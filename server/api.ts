@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { policySchema } from '../shared/model'
 import { events, view, decide, append, queue, Conflict, type User } from './desk'
 import { digest, load } from './store'
-import { InputError } from './extract'
+import { InputError, configured } from './extract'
 import { storeFiles, seed } from './import'
 import { audit, bank } from './export'
 
@@ -125,6 +125,8 @@ export async function api(production = false, onQueued?: () => void) {
       })
       .parse(req.body)
     if (!files && !user.demo) throw new InputError('Use the demo desk for samples.')
+    if (!user.demo && !configured())
+      throw new InputError('Connect the extraction provider before submitting documents.')
     const input = files?.map((f) => ({ name: f.name, data: Buffer.from(f.data, 'base64') })) ?? [
       { name: 'sample.zip', data: seed },
     ]
