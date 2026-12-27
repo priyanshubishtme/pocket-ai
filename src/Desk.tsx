@@ -60,8 +60,8 @@ export default function Desk({ sample }: { sample: boolean }) {
     fail('')
     tell('')
   }
-  async function refresh() {
-    const state = await get<State>('desk')
+  async function refresh(selectedRun?: string) {
+    const state = await get<State>(selectedRun ? 'desk?run=' + selectedRun : 'desk')
     setDesk(state)
     return state
   }
@@ -105,7 +105,7 @@ export default function Desk({ sample }: { sample: boolean }) {
     await refresh()
   }
   async function submit(action: Action) {
-    await call('action', { revision: d!.revision, action })
+    await call('action', { revision: d!.revision, run: d!.run, action })
     open('')
     await refresh()
     pick(undefined)
@@ -151,6 +151,7 @@ export default function Desk({ sample }: { sample: boolean }) {
       </main>
     )
   const state = d
+  const archived = !!d.run && d.run !== d.runs[0]
   const queue = d.rows.filter((r) => outstanding(d, r) && r.status !== 'Pass')
   const passes = d.rows.filter((r) => outstanding(d, r) && r.status === 'Pass')
   const total = d.payments.reduce((n, p) => n + p.amount, 0)
@@ -229,7 +230,7 @@ export default function Desk({ sample }: { sample: boolean }) {
   const exportFile = (format: string) =>
     run(async () => {
       await download(d.run, d.revision, format)
-      await refresh()
+      await refresh(d.run)
       tell('Your ' + (format === 'zip' ? 'audit pack' : 'payment CSV') + ' is ready.')
     })
   return (
@@ -257,7 +258,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                 <LogOut />
               </button>
             )}
-            {d.batch && (
+            {d.batch && !archived && (
               <button className="secondary" disabled={busy} onClick={() => open('New run')}>
                 <Plus /> New run
               </button>
@@ -267,6 +268,43 @@ export default function Desk({ sample }: { sample: boolean }) {
       </header>
       <div className="wrap content">
         {!panel && message}
+        {d.runs.length > 1 && !d.pending && (
+          <div className="runSwitch between">
+            <label>
+              Run{' '}
+              <select
+                value={d.run}
+                disabled={busy}
+                onChange={(e) => {
+                  const id = e.target.value
+                  void run(async () => {
+                    reset()
+                    await refresh(id)
+                  })
+                }}
+              >
+                {d.runs.map((id, i) => (
+                  <option key={id} value={id}>
+                    {id.slice(0, 8)} · {i === 0 ? 'Current' : 'Archived'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {archived && (
+              <button
+                className="link"
+                onClick={() =>
+                  run(async () => {
+                    reset()
+                    await refresh()
+                  })
+                }
+              >
+                Back to current run
+              </button>
+            )}
+          </div>
+        )}
         {notice && (
           <div className="notice" role="status">
             <Check size={17} />
@@ -286,7 +324,7 @@ export default function Desk({ sample }: { sample: boolean }) {
               <div className="eyebrow">Invoice review</div>
               <h1>Start a payment run</h1>
               {d.error && <div className="alert">{d.error}</div>}
-              {importing}
+              {!archived && importing}
             </div>
           </div>
         ) : (
@@ -324,7 +362,9 @@ export default function Desk({ sample }: { sample: boolean }) {
                     exceptions left
                   </span>
                   <button className="link row" onClick={() => select(1)}>
-                    {passes.length ? passes.length + ' ready to approve' : inr(total) + ' approved'}{' '}
+                    {passes.length && !archived
+                      ? passes.length + ' ready to approve'
+                      : inr(total) + ' approved'}{' '}
                     <ArrowRight size={16} />
                   </button>
                 </div>
@@ -412,7 +452,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                         key={row.id}
                         d={d}
                         row={row}
-                        disabled={busy}
+                        disabled={busy || archived}
                         approve={() => confirm([row])}
                         sendBack={() => {
                           choose([row.id])
@@ -433,7 +473,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                     <div className="eyebrow">Approved total</div>
                     <h2>{inr(total)}</h2>
                   </div>
-                  {passes.length > 0 && (
+                  {passes.length > 0 && !archived && (
                     <button className="primary" onClick={() => confirm(passes)}>
                       Review {passes.length} passed invoices <ArrowRight />
                     </button>
@@ -519,8 +559,8 @@ export default function Desk({ sample }: { sample: boolean }) {
           {panel === 'New run' && (
             <>
               <p>
-                Export the current run first. Its decisions stay on record and previously approved
-                invoices will be flagged as duplicates.
+                Starting a new run makes this one read-only. Its exports remain available and previously
+                approved invoices will be flagged as duplicates.
               </p>
               {importing}
               {d.demo && (
@@ -643,12 +683,15 @@ export default function Desk({ sample }: { sample: boolean }) {
                     max={k === 'noPO' ? 1e10 : 100}
                     defaultValue={d.policy[k]}
                     required
-                    disabled={!!(d.payments.length + d.returned.length)}
+                    disabled={archived || !!(d.payments.length + d.returned.length)}
                   />
                 </label>
               ))}
               <p>No-PO approver · {d.policy.approver}</p>
-              <button disabled={busy || !!(d.payments.length + d.returned.length)} className="primary">
+              <button
+                disabled={busy || archived || !!(d.payments.length + d.returned.length)}
+                className="primary"
+              >
                 Save and recheck
               </button>
             </form>

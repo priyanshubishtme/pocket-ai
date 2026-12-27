@@ -26,7 +26,7 @@ it('runs the demo through HTTP with desk isolation and guarded downloads', async
   expect(rows).toHaveLength(30)
   expect(revision).toBe(2)
   const decide = (n: number) =>
-    post('action', { revision, action: { kind: 'approve', ids: [n], on: '2099-10-24' } })
+    post('action', { revision, run, action: { kind: 'approve', ids: [n], on: '2099-10-24' } })
   expect((await decide(14)).statusCode).toBe(400)
   expect((await decide(12)).statusCode).toBe(200)
   expect((await decide(0)).statusCode).toBe(409)
@@ -35,6 +35,17 @@ it('runs the demo through HTTP with desk isolation and guarded downloads', async
   expect(Object.keys(unzipSync(zip.rawPayload))).toHaveLength(34)
   const path = 'file/' + batch.entries[0].source.hash
   expect((await get(path)).statusCode).toBe(200)
+  expect((await post('import', { revision: 5 })).statusCode).toBe(200)
+  await processNext()
+  const next = (await get()).json()
+  expect(next.rows[12].status).toBe('Block')
+  expect(
+    (await post('action', { revision: next.revision, run, action: { kind: 'return', id: 1 } }))
+      .statusCode,
+  ).toBe(409)
+  expect((await post('export', { revision: next.revision, run, format: 'csv' })).body).toContain(
+    '117056.00',
+  )
   cookie = (await post('session', { reset: true })).headers['set-cookie']!.toString().split(';')[0]
   expect((await get(path)).statusCode).toBe(400)
   await app.close()

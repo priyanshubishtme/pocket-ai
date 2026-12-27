@@ -677,3 +677,13 @@ form input:disabled {
 .invoice .math th:last-child {
   color: var(--blue);
 }
+.runSwitch {
+  margin-top: 20px;
+  font-size: 13px;
+}
+.runSwitch select {
+  background: white;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}

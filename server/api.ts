@@ -3,7 +3,7 @@ import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
 import files from '@fastify/static'
 import { resolve } from 'node:path'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { policySchema } from '../shared/model'
 import { events, view, decide, append, queue, Conflict, type User } from './desk'
@@ -25,8 +25,23 @@ const secret = process.env.SESSION_SECRET ?? randomBytes(32).toString('hex')
 const accounts = new Map(
   users.map((u) => [digest(secret + u.key), { desk: 'private-' + u.desk, by: u.by, demo: false }]),
 )
+const lifetime = 12 * 60 * 60
+function sign(id: string) {
+  return createHmac('sha256', secret).update(id).digest('hex')
+}
+function issue(id: string) {
+  const value = id + '.' + (Date.now() + lifetime * 1000)
+  return value + '.' + sign(value)
+}
+function current(cookie?: string) {
+  if (!cookie) return
+  const [id, expiry, signature] = cookie.split('.')
+  if (!/^\d+$/.test(expiry) || Number(expiry) <= Date.now() || !/^[a-f0-9]{64}$/.test(signature)) return
+  if (!timingSafeEqual(Buffer.from(signature), Buffer.from(sign(id + '.' + expiry)))) return
+  if (accounts.has(id) || /^demo-[a-f0-9]{64}$/.test(id)) return id
+}
 function auth(req: FastifyRequest): User {
-  const token = req.cookies.vouch
+  const token = current(req.cookies.vouch)
   if (token) {
     const account = accounts.get(token)
     if (account) return account
@@ -78,18 +93,17 @@ export async function api(production = false) {
     const { key, reset } = z
       .strictObject({ key: z.string().optional(), reset: z.boolean().optional() })
       .parse(req.body)
-    let token = req.cookies.vouch
+    let token = current(req.cookies.vouch)
     if (key) {
       token = digest(secret + key)
       if (!accounts.has(token)) throw new InputError('Access key not recognised.')
-    } else if (reset || !token || (!accounts.has(token) && !/^demo-[a-f0-9]{64}$/.test(token)))
-      token = 'demo-' + randomBytes(32).toString('hex')
-    reply.setCookie('vouch', token, {
+    } else if (reset || !token) token = 'demo-' + randomBytes(32).toString('hex')
+    reply.setCookie('vouch', issue(token), {
       httpOnly: true,
       sameSite: 'strict',
       secure: req.protocol === 'https',
       path: '/',
-      maxAge: 60 * 60 * 12,
+      maxAge: lifetime,
     })
     return { demo: !accounts.has(token), privateAvailable: accounts.size > 0 }
   })
@@ -119,9 +133,9 @@ export async function api(production = false) {
   })
   app.post('/api/action', async (req) => {
     const user = auth(req)
-    const body = z.strictObject({ revision: id, action }).parse(req.body)
+    const body = z.strictObject({ revision: id, run: z.uuid(), action }).parse(req.body)
     const history = await events(user.desk)
-    if (body.revision !== history.length)
+    if (body.revision !== history.length || body.run !== view(user, history).run)
       throw new Conflict('The run changed. Reload the desk and try again.')
     await append(user.desk, body.revision, decide(user, history, body.action))
     return { ok: true }
@@ -146,7 +160,8 @@ export async function api(production = false) {
       .parse(req.body)
     const history = await events(user.desk)
     const state = view(user, history, run)
-    if (!state.batch || state.run !== state.runs[0]) throw new InputError('Select an active run.')
+    if (!state.batch || view(user, history).pending)
+      throw new InputError('Wait until the current run has finished.')
     if (format === 'csv' && !state.payments.length)
       throw new InputError('Approve at least one payment first.')
     const event = { kind: 'exported' as const, format, run, by: user.by, at: new Date().toISOString() }
