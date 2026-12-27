@@ -1,0 +1,131 @@
+import { readFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
+import { parse } from 'csv-parse/sync'
+import {
+  orderSchema,
+  supplierSchema,
+  debitSchema,
+  extraction,
+  type Source,
+  type Batch,
+} from '../shared/model'
+import { digest, load, save, query } from './store'
+import { gateway, template, InputError } from './extract'
+
+export const seed = readFileSync('public/sample.zip')
+const known = new Set(Object.values(unzipSync(seed)).map(digest))
+const LIMIT = 20 * 1024 * 1024
+const types: Record<string, string> = {
+  pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  csv: 'text/csv',
+}
+export type Upload = { name: string; data: Buffer }
+export async function storeFiles(input: Upload[], demo: boolean) {
+  const files: Upload[] = []
+  let size = 0
+  function check(n: number) {
+    size += n
+    if (size > LIMIT) throw new InputError('Choose up to 20 MB per run, including unzipped files.')
+  }
+  for (const file of input) {
+    if (/\.zip$/i.test(file.name)) {
+      let index = 0
+      try {
+        const zip = unzipSync(file.data, {
+          filter: (f) => {
+            if (f.name.endsWith('/') || f.name.startsWith('__MACOSX/')) return false
+            if (++index > 64) throw new Error()
+            check(f.originalSize)
+            return true
+          },
+        })
+        for (const [name, bytes] of Object.entries(zip)) files.push({ name, data: Buffer.from(bytes) })
+      } catch {
+        throw new InputError('Use an unencrypted ZIP with up to 64 files and 20 MB uncompressed.')
+      }
+    } else {
+      check(file.data.length)
+      files.push(file)
+    }
+  }
+  if (!files.length || files.length > 64 || files.reduce((n, f) => n + f.data.length, 0) > LIMIT)
+    throw new InputError('Use 1–64 files, up to 20 MB in total.')
+  const sources: Source[] = []
+  for (const f of files) {
+    const name = f.name
+      .split(/[\\/]/)
+      .pop()!
+      .replace(/[^\w .()-]/g, '_')
+      .slice(-120)
+    const type = types[name.split('.').pop()!.toLowerCase()]
+    if (!type || !Object.hasOwn(types, name.split('.').pop()!.toLowerCase()) || !f.data.length)
+      throw new InputError('Unsupported or empty file. Use PDF, JPG, PNG or CSV.')
+    if (demo && !known.has(digest(f.data)))
+      throw new InputError(
+        'Use the original sample files in the demo. Private desks accept other files.',
+      )
+    if (!demo && known.has(digest(f.data))) throw new InputError('Keep sample files in the demo desk.')
+    sources.push({ name, type, hash: await save(f.data) })
+  }
+  return sources.sort((a, b) => a.name.localeCompare(b.name))
+}
+async function readInvoice(file: Source) {
+  const hash = file.hash
+  const [cached] = await query('SELECT payload FROM vouch_readings WHERE hash=$1', hash)
+  if (cached) return extraction.parse(JSON.parse(String(cached.payload)))
+  const bytes = await load(hash)
+  const reading = known.has(hash) ? await template(bytes) : await gateway(file, bytes)
+  await query(
+    'INSERT INTO vouch_readings VALUES ($1,$2) ON CONFLICT DO NOTHING',
+    hash,
+    JSON.stringify(reading),
+  )
+  return reading
+}
+export async function ingest(files: Source[]) {
+  const batch: Batch = {
+    entries: [],
+    references: [],
+    records: { orders: [], suppliers: [], debits: [] },
+  }
+  for (const f of files.filter((f) => f.type === 'text/csv')) {
+    const name = f.name.toLowerCase()
+    if (
+      !['orders.csv', 'suppliers.csv', 'debits.csv'].includes(name) ||
+      batch.references.some((r) => r.name.toLowerCase() === name)
+    )
+      throw new InputError('Include one each of orders.csv, suppliers.csv and debits.csv.')
+    try {
+      const rows = parse(await load(f.hash), {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+        bom: true,
+        cast: (v, ctx) =>
+          !ctx.header &&
+          ['rate', 'open', 'total'].includes(String(ctx.column)) &&
+          /^\d+(\.\d+)?$/.test(v)
+            ? Number(v)
+            : v,
+        max_record_size: 4096,
+        to: 10001,
+      })
+      if (rows.length > 10000) throw new Error()
+      if (name === 'orders.csv') batch.records.orders = orderSchema.array().parse(rows)
+      if (name === 'suppliers.csv') batch.records.suppliers = supplierSchema.array().min(1).parse(rows)
+      if (name === 'debits.csv') batch.records.debits = debitSchema.array().parse(rows)
+    } catch {
+      throw new InputError('Check the columns and values in ' + name + ' against the sample CSV.')
+    }
+    batch.references.push(f)
+  }
+  if (batch.references.length !== 3)
+    throw new InputError('Include orders.csv, suppliers.csv and debits.csv with the invoices.')
+  for (const source of files.filter((f) => f.type !== 'text/csv'))
+    batch.entries.push({ source, reading: await readInvoice(source) })
+  if (!batch.entries.length) throw new InputError('Add at least one invoice.')
+  return batch
+}
