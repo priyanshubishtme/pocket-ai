@@ -28,3 +28,6 @@ jobs:
       - run: npx vitest run tests/api.test.ts
         env:
           TEST_DATABASE_URL: postgresql://vouch:test-only@localhost:5432/vouch
+      - run: node tests/smoke.mjs
+        env:
+          TEST_DATABASE_URL: postgresql://vouch:test-only@localhost:5432/vouch
