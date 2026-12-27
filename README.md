@@ -1,5 +1,7 @@
 # Vouch
 
+[Try the live sample run](https://vouch-desk.onrender.com/#demo) · [Open the desk](https://vouch-desk.onrender.com/#desk) · [Download sample files](https://vouch-desk.onrender.com/sample.zip)
+
 Vouch prepares supplier payment runs for an Indian accounts team. It checks invoices against purchase orders, receipt references, supplier records and debits. An authorised reviewer confirms the payee, amount and date. The application has no bank connection and cannot initiate a transfer.
 
 ## Run locally
@@ -50,9 +52,10 @@ A blank receipt means the goods are unconfirmed. Supply up-to-date open quantiti
 
 ## Deploy
 
-The [Render Blueprint](render.yaml) defines a web service and a separate worker on Starter plans. Review hosting costs before provisioning. Connect the repository to Render and supply a pooled Neon PostgreSQL URL with TLS as `DATABASE_URL`. Both services use that database. Use PostgreSQL 14 or newer. Initialisation creates three tables, an append-only trigger function and triggers, so the database role needs schema creation privileges. The web process serves the Vite build and Fastify API. Check `/api/health` and run the sample after deployment.
+The [Render Blueprint](render.yaml) runs a free web service with an embedded worker for the demo. The service may need to wake up after inactivity. Connect the repository to Render and supply a pooled Neon PostgreSQL URL with TLS as `DATABASE_URL`. Use PostgreSQL 14 or newer. Initialisation creates three tables, an append-only trigger function and triggers, so the database role needs schema creation privileges. The web process serves the Vite build and Fastify API. Check `/api/health` and run the sample after deployment.
 
-- The public demo works with PostgreSQL alone. For private desks, configure the session and reviewer secrets on the web service and the model settings on both services. Use a shared environment group for shared configuration.
+- The public demo works with PostgreSQL alone. For private desks, configure `SESSION_SECRET`, `DESKS_JSON` and `MODEL_KEY` on the web service. The blueprint sets the OpenAI endpoint and model. Keep all keys in Render's environment settings. Never give the model key to a reviewer or put it in a client-side variable. Use the individual reviewer key to sign in.
+- For a separate ingestion process, set `EXTERNAL_WORKER=true` on the web service and run a single background worker with `npm run worker` using the same database, storage and model settings. The CI smoke test exercises this mode.
 - Original files default to database storage. For S3-compatible storage set the same bucket, endpoint, region and credentials on both processes before the first upload. Use a private bucket supporting conditional writes. Changing storage later requires migrating existing objects.
 - Local runs default to SQLite under `.data/`. Files are stored by SHA-256, read back with integrity checks and cached after successful extraction. A unique desk revision prevents two decisions at the same version. The audit ZIP contains originals and `audit.json` with all run events. Payment and computed amounts are in paise. Extracted amounts are in rupees.
 - The exported CSV uses Payee, Account, IFSC, AmountINR, Date and Invoice. Check the receiving bank's layout before use. No bank-specific compatibility is claimed. Repeated exports include all previously approved rows in that run.
@@ -65,5 +68,7 @@ npm test
 npm run build
 npm audit
 ```
+
+Run `node tests/live.mjs` to verify the public demo or `node tests/live.mjs --zip` to re-upload the published ZIP. Set `VOUCH_LIVE_TEST=true` when running Vitest to exercise the React review controls against the live API. Each test starts a fresh anonymous session with fictional data.
 
 Run `npm run seed` to regenerate the fictional sample ZIP. Tests cover the sample PDFs, every verifier rule, the model contract with a mock provider, UI interactions, stale writes, prior runs, session isolation and export contents. For a production smoke test, point `TEST_DATABASE_URL` at a disposable PostgreSQL database and run `node tests/smoke.mjs` after building. This starts the web and worker processes separately, imports the ZIP and checks both exports. CI repeats these checks on Linux.
