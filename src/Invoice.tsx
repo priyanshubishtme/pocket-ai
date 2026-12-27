@@ -1,0 +1,242 @@
+import { useState } from 'react'
+import {
+  ArrowUpRight,
+  FileText,
+  ChevronDown,
+  ShieldAlert,
+  Check,
+  AlertTriangle,
+  Clock3,
+} from 'lucide-react'
+import { inr, rupees, type Result, type Reading, type Source } from '../shared/model'
+import { outstanding, type Desk } from '../shared/desk'
+import { Modal } from './common'
+
+export function Badge({ status }: { status: Result['status'] }) {
+  const Icon = { Pass: Check, Block: ShieldAlert, Review: AlertTriangle, Hold: Clock3 }[status]
+  return (
+    <span className={'badge ' + status}>
+      <Icon size={13} />
+      {status}
+    </span>
+  )
+}
+function fields(r: Reading) {
+  const { lines, taxes, ...header } = r
+  return [header, ...lines, ...taxes].flatMap((group, index) =>
+    Object.entries(group).map(([label, field]) => (
+      <tr key={index + label}>
+        <td>{label}</td>
+        <td>{field.v ?? 'Unreadable'}</td>
+        <td>{Math.round(field.c * 100)}%</td>
+        <td>{field.at}</td>
+      </tr>
+    )),
+  )
+}
+function Original({ source }: { source: Source }) {
+  return (
+    <div className="original">
+      <a target="_blank" rel="noreferrer" href={'/api/file/' + source.hash}>
+        <FileText size={16} /> {source.name} <ArrowUpRight size={16} />
+      </a>
+      <code>{source.hash}</code>
+    </div>
+  )
+}
+export function Invoice({
+  d,
+  row,
+  approve,
+  sendBack,
+  disabled,
+}: {
+  d: Desk
+  row: Result
+  approve: () => void
+  sendBack: () => void
+  disabled: boolean
+}) {
+  const [show, set] = useState(false)
+  const batch = d.batch!
+  const { reading: r, source } = batch.entries[row.id]
+  const inv = row.invoice
+  const order = batch.records.orders.filter((o) => o.po === inv?.po && o.gstin === inv.gstin)
+  const same = row.duplicate !== undefined && row.duplicate >= 0 ? batch.entries[row.duplicate] : null
+  const supplier = batch.records.suppliers.find((s) => s.gstin === inv?.gstin)
+  const payment = d.payments.find((p) => p.id === row.id)
+  const qty =
+    inv?.lines.length === 1 && row.findings.some((f) => f.rule === 'R-04') && order.length === 1
+      ? order[0].open
+      : null
+  return (
+    <article className="invoice surface">
+      <div className="between">
+        <span className="tiny">{r.number.v ?? source.name}</span>
+        <Badge status={row.status} />
+      </div>
+      <div className="between invoiceTitle">
+        <h2>{r.vendor.v ?? 'Unknown supplier'}</h2>
+        <h2>{r.total.v !== null ? rupees(r.total.v) : '—'}</h2>
+      </div>
+      <div className="meta">
+        Issued {r.date.v ?? '—'} <span>·</span> Due {r.due.v ?? '—'} <span>·</span>{' '}
+        {r.po.v === 'NONE' ? 'No PO' : 'PO ' + (r.po.v ?? '—')}
+      </div>
+      <div className="findings">
+        {row.findings.map((f, i) => (
+          <section key={i} className={'finding ' + f.status}>
+            <h3>
+              <small>{f.rule}</small> {f.title}
+            </h3>
+            <div className="compare">
+              <div>
+                <small>Invoice</small>
+                <strong>{f.observed}</strong>
+              </div>
+              <div>
+                <small>Expected or on file</small>
+                <strong>{f.expected}</strong>
+              </div>
+            </div>
+            {f.action && <p>{f.action}</p>}
+            {f.rule === 'R-08' && f.status === 'Block' && (
+              <div className="callback">
+                {[
+                  'Call the number on file, ' + supplier?.phone,
+                  'Confirm the account and IFSC with a known contact',
+                  'Record when the change arrived and request verified documents',
+                ].map((t) => (
+                  <label key={t}>
+                    <input type="checkbox" /> {t}
+                  </label>
+                ))}
+                <small>This checklist is a reminder only. Approval stays blocked.</small>
+              </div>
+            )}
+          </section>
+        ))}
+        {!row.findings.length && (
+          <div className="finding Pass">
+            <h3>All checks passed</h3>
+            <p>The invoice is eligible for the payment run.</p>
+          </div>
+        )}
+      </div>
+      {same && (
+        <div className="compare">
+          <div>
+            Earlier file
+            <Original source={same.source} />
+          </div>
+          <div>
+            Duplicate
+            <Original source={source} />
+          </div>
+        </div>
+      )}
+      {inv && (
+        <div className="math">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Qty × rate</th>
+                <th>Printed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inv.lines.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.description}</td>
+                  <td>
+                    {l.qty} × {rupees(l.rate)}
+                  </td>
+                  <td>{rupees(l.amount)}</td>
+                </tr>
+              ))}
+              {inv.taxes.map((t, i) => (
+                <tr key={i}>
+                  <td>{t.head}</td>
+                  <td>{t.rate}%</td>
+                  <td>{rupees(t.amount)}</td>
+                </tr>
+              ))}
+              {inv.rounding !== 0 && (
+                <tr>
+                  <td colSpan={2}>Rounding</td>
+                  <td>{rupees(inv.rounding)}</td>
+                </tr>
+              )}
+              <tr>
+                <th colSpan={2}>Recomputed total</th>
+                <th>{inr(row.computed!)}</th>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      <button className="link row" onClick={() => set(true)}>
+        <FileText size={16} /> View evidence <ChevronDown size={15} />
+      </button>
+      <div className="actions">
+        {outstanding(d, row) ? (
+          <>
+            <button className="secondary" disabled={disabled} onClick={sendBack}>
+              Mark for return
+            </button>
+            {row.allowed !== null && (
+              <button
+                className="primary"
+                disabled={disabled || (inv?.po === 'NONE' && d.by !== d.policy.approver)}
+                onClick={approve}
+              >
+                Approve {qty ? qty + ' pcs · ' : ''}
+                {inr(row.allowed)}
+              </button>
+            )}
+          </>
+        ) : (
+          <b>
+            {payment ? 'Approved ' + inr(payment.amount) + ' for ' + payment.on : 'Marked for return'}
+          </b>
+        )}
+      </div>
+      {show && (
+        <Modal wide title="Invoice evidence" close={() => set(false)}>
+          <Original source={source} />
+          {source.type === 'application/pdf' ? (
+            <iframe title="Original invoice" src={'/api/file/' + source.hash} />
+          ) : (
+            <img className="scan" alt="Original invoice" src={'/api/file/' + source.hash} />
+          )}
+          <h3>Extracted fields</h3>
+          <p>Each field lists confidence and its page and block on the document.</p>
+          <div className="math">
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Value</th>
+                  <th>Confidence</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>{fields(r)}</tbody>
+            </table>
+          </div>
+          <h3>Reference files</h3>
+          {order.map((o) => (
+            <p key={o.description}>
+              PO {o.po} · {o.description} · {o.open} pcs at {rupees(o.rate)} ·{' '}
+              {o.receipt || 'Missing receipt'}
+            </p>
+          ))}
+          {batch.references.map((s) => (
+            <Original key={s.name} source={s} />
+          ))}
+        </Modal>
+      )}
+    </article>
+  )
+}
