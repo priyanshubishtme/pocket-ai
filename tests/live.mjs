@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
 import { unzipSync, strFromU8 } from 'fflate'
 import { createHash } from 'node:crypto'
-const base = new URL(process.argv[2] ?? 'https://vouch-desk.onrender.com')
+const base = new URL(
+  process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? 'https://vouch-desk.onrender.com',
+)
 if (base.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(base.hostname))
   throw Error('Use HTTPS')
 let cookie = ''

@@ -22,6 +22,47 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 const btn = (name: RegExp) => screen.getByRole('button', { name })
+it.runIf(process.env.VOUCH_LIVE_TEST === 'true')(
+  'completes the desk workflow against the deployed API',
+  async () => {
+    // Use a new anonymous sample session and only the fictional built-in records.
+    const network = globalThis.fetch
+    let cookie = ''
+    vi.stubGlobal('fetch', async (path: string, options: RequestInit = {}) => {
+      const res = await network(new URL(path, 'https://vouch-desk.onrender.com'), {
+        ...options,
+        redirect: 'error',
+        headers: { ...options.headers, Cookie: cookie },
+      })
+      if (path === '/api/session') {
+        expect((await res.clone().json()).demo).toBe(true)
+        cookie = res.headers.get('set-cookie')!.split(';')[0]
+      }
+      return res
+    })
+    const user = userEvent.setup()
+    const wait = (pattern: RegExp) => screen.findByText(pattern, {}, { timeout: 90000 })
+    render(<Desk sample />)
+    await wait(/12 passed/)
+    await user.click(btn(/Approve 40 pcs/))
+    await user.click(btn(/Confirm ₹1,17,056/))
+    await wait(/Approval recorded/)
+    expect(screen.getByText(/18% of ₹47,500 = ₹8,550/)).toBeTruthy()
+    await user.click(btn(/Mark for return/))
+    await user.click(btn(/Confirm return/))
+    await wait(/Marked for return. Contact/)
+    expect(screen.getByText(/Call the number on file/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Approve / })).toBeNull()
+    await user.click(btn(/Payment run/))
+    await user.click(btn(/Review 12 passed/))
+    await user.click(btn(/Confirm ₹/))
+    await wait(/Approval recorded/)
+    expect(screen.getAllByRole('row')).toHaveLength(14)
+    await user.click(btn(/Audit log/))
+    expect(screen.getByText(/INV-2291 · Sharma/)).toBeTruthy()
+  },
+  180000,
+)
 it('explains the checks, offers a tour and links to the demo', async () => {
   const user = userEvent.setup()
   render(<Home />)
