@@ -117,6 +117,8 @@ export function decide(user: User, events: Event[], action: Action): Event {
   if (!state.batch) throw new InputError('Open a checked run first.')
   const base = { run: state.run, by: user.by, at: new Date().toISOString() }
   if (action.kind === 'policy') {
+    if (action.policy.approver !== state.policy.approver)
+      throw new InputError('Only the assigned reviewer can approve invoices without a purchase order.')
     if (state.payments.length || state.returned.length)
       throw new InputError('This run already has decisions. Start a new run to change thresholds.')
     return {

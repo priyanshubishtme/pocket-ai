@@ -178,7 +178,9 @@ export function Invoice({
                   {row.matched && <td>—</td>}
                   <td>{t.rate}%</td>
                   <td>{rupees(t.amount)}</td>
-                  {row.allowed !== null && <td>{inr(row.eligibleTaxes![i])}</td>}
+                  {row.allowed !== null && (
+                    <td>{row.eligibleTaxes ? inr(row.eligibleTaxes[i]) : '—'}</td>
+                  )}
                 </tr>
               ))}
               {inv.rounding !== 0 && (

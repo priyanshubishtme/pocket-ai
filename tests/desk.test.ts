@@ -18,6 +18,19 @@ const events: Event[] = [
   { ...base, kind: 'checked', batch, results: verify(batch, defaults) },
 ]
 const approve = (...ids: number[]) => ({ kind: 'approve' as const, ids, on: '2099-01-01' })
+it('logs threshold changes, rechecks prices and keeps the assigned approver', () => {
+  const action = decide(user, events, { kind: 'policy', policy: { ...defaults, price: 6 } })
+  expect(action.by).toBe(user.by)
+  expect(action.results?.[17].status).toBe('Pass')
+  expect(action.results?.[14].status).toBe('Block')
+  expect(() =>
+    decide(user, events, { kind: 'policy', policy: { ...defaults, approver: 'other' } }),
+  ).toThrow()
+  expect(() => decide({ ...user, by: 'other' }, [...events, action], approve(16))).toThrow()
+  expect(() =>
+    decide(user, [...events, decide(user, events, approve(0))], { kind: 'policy', policy: defaults }),
+  ).toThrow()
+})
 it('scopes approvals on the server and exports only that amount', async () => {
   const action = decide(user, events, approve(12))
   const state = view(user, [...events, action])
