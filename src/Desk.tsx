@@ -52,6 +52,9 @@ export default function Desk({ sample }: { sample: boolean }) {
   const started = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
+  const invoiceList = useRef<HTMLDivElement>(null)
+  const filterControl = useRef<HTMLSelectElement>(null)
+  const restoreQueueFocus = useRef<number | null | undefined>(undefined)
   function reset() {
     select(0)
     filterBy('Exceptions')
@@ -101,6 +104,15 @@ export default function Desk({ sample }: { sample: boolean }) {
     const t = setTimeout(() => void run(refresh), 1500)
     return () => clearTimeout(t)
   }, [d, error])
+  useEffect(() => {
+    const id = restoreQueueFocus.current
+    if (id === undefined) return
+    restoreQueueFocus.current = undefined
+    if (tab !== 0) return
+    const target = invoiceList.current?.querySelector<HTMLButtonElement>(`[data-invoice="${id}"]`)
+    const control = target ?? filterControl.current
+    control?.focus()
+  }, [d, tab])
   async function start(state: State, inputs?: File[]) {
     await call('import', { revision: state.revision, files: inputs ? await upload(inputs) : undefined })
     reset()
@@ -109,8 +121,15 @@ export default function Desk({ sample }: { sample: boolean }) {
   async function submit(action: Action) {
     await call('action', { revision: d!.revision, run: d!.run, action })
     open('')
-    await refresh()
-    pick(undefined)
+    const updated = await refresh()
+    if (tab === 0 && action.kind !== 'policy' && updated.run === d!.run) {
+      const id = action.kind === 'return' ? action.id : action.ids[0]
+      const index = list.findIndex((item) => item.id === id)
+      const next = list[index + 1] ?? list[index - 1]
+      // On narrow screens the list and detail are separate views.
+      pick(window.innerWidth > 800 ? next?.id : undefined)
+      restoreQueueFocus.current = next?.id ?? null
+    }
     tell(
       action.kind === 'policy'
         ? 'Thresholds saved. Checks have been rerun.'
@@ -443,6 +462,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                         />
                       </label>
                       <select
+                        ref={filterControl}
                         aria-label="Filter invoices"
                         value={filter}
                         onChange={(e) => changeFilter(e.target.value)}
@@ -452,12 +472,13 @@ export default function Desk({ sample }: { sample: boolean }) {
                         ))}
                       </select>
                     </div>
-                    <div className="list">
+                    <div className="list" ref={invoiceList}>
                       {list.map((r, index) => {
                         const e = d.batch!.entries[r.id].reading
                         return (
                           <button
                             key={r.id}
+                            data-invoice={r.id}
                             className={r === row ? 'chosen' : ''}
                             aria-current={r === row ? 'true' : undefined}
                             onClick={() => focusRow(r.id)}
