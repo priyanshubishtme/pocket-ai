@@ -5,8 +5,8 @@ const production = process.argv.includes('--production')
 await init()
 const app = await api(production)
 const url = await app.listen({
-  port: production ? Number(process.env.PORT ?? 3000) : 3100,
-  host: production ? '0.0.0.0' : '127.0.0.1',
+  port: production ? Number(process.env.PORT ?? 3180) : 3100,
+  host: production && process.env.RENDER === 'true' ? '0.0.0.0' : '127.0.0.1',
 })
 if (process.env.EXTERNAL_WORKER !== 'true') void work()
 if (!production) {
