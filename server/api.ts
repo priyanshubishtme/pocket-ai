@@ -1,0 +1,160 @@
+import Fastify, { type FastifyRequest } from 'fastify'
+import cookie from '@fastify/cookie'
+import rateLimit from '@fastify/rate-limit'
+import files from '@fastify/static'
+import { resolve } from 'node:path'
+import { randomBytes } from 'node:crypto'
+import { z } from 'zod'
+import { policySchema } from '../shared/model'
+import { events, view, decide, append, queue, Conflict, type User } from './desk'
+import { digest, load } from './store'
+import { InputError } from './extract'
+import { storeFiles, seed } from './import'
+import { audit, bank } from './export'
+
+const id = z.number().int().nonnegative()
+const action = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('approve'), ids: z.array(id).min(1).max(64), on: z.iso.date() }),
+  z.strictObject({ kind: z.literal('return'), id }),
+  z.strictObject({ kind: z.literal('policy'), policy: policySchema }),
+])
+const users = z
+  .array(z.strictObject({ desk: z.string().min(1), by: z.string().min(1), key: z.string().min(24) }))
+  .parse(JSON.parse(process.env.DESKS_JSON ?? '[]'))
+const secret = process.env.SESSION_SECRET ?? randomBytes(32).toString('hex')
+const accounts = new Map(
+  users.map((u) => [digest(secret + u.key), { desk: 'private-' + u.desk, by: u.by, demo: false }]),
+)
+function auth(req: FastifyRequest): User {
+  const token = req.cookies.vouch
+  if (token) {
+    const account = accounts.get(token)
+    if (account) return account
+    if (/^demo-[a-f0-9]{64}$/.test(token)) return { desk: token, by: 'Meera Shah', demo: true }
+  }
+  throw new InputError('Your session ended. Open the desk again.')
+}
+export async function api(production = false) {
+  const app = Fastify({
+    bodyLimit: 30 * 1024 * 1024,
+    trustProxy: process.env.RENDER === 'true' ? (_address, hop) => hop === 0 : false,
+  })
+  await app.register(cookie)
+  await app.register(rateLimit, { max: 180, timeWindow: '1 minute' })
+  app.addHook('onRequest', async (req, reply) => {
+    reply
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Referrer-Policy', 'same-origin')
+      .header('X-Frame-Options', 'SAMEORIGIN')
+    if (req.url.startsWith('/api/')) {
+      reply.header('Cache-Control', 'no-store')
+      if (req.method === 'POST' && req.headers['x-vouch'] !== 'desk')
+        return reply.code(403).send({ error: 'Invalid request.' })
+    }
+  })
+  app.setErrorHandler((err: Error & { statusCode?: number }, _, reply) => {
+    const status =
+      err instanceof Conflict
+        ? 409
+        : err instanceof z.ZodError || err instanceof InputError
+          ? 400
+          : (err.statusCode ?? 500)
+    if (status >= 500) console.error(err.name, err.message.slice(0, 120))
+    reply.code(status).send({
+      error:
+        err instanceof Conflict || err instanceof InputError
+          ? err.message
+          : status === 429
+            ? 'Please wait a minute before trying again.'
+            : status === 413
+              ? 'Files exceed the upload limit.'
+              : status === 400
+                ? 'Check the submitted values.'
+                : 'The desk is temporarily unavailable. Try again.',
+    })
+  })
+  app.get('/api/health', async () => ({ ok: true }))
+  app.post('/api/session', { config: { rateLimit: { max: 20 } } }, async (req, reply) => {
+    const { key, reset } = z
+      .strictObject({ key: z.string().optional(), reset: z.boolean().optional() })
+      .parse(req.body)
+    let token = req.cookies.vouch
+    if (key) {
+      token = digest(secret + key)
+      if (!accounts.has(token)) throw new InputError('Access key not recognised.')
+    } else if (reset || !token || (!accounts.has(token) && !/^demo-[a-f0-9]{64}$/.test(token)))
+      token = 'demo-' + randomBytes(32).toString('hex')
+    reply.setCookie('vouch', token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: req.protocol === 'https',
+      path: '/',
+      maxAge: 60 * 60 * 12,
+    })
+    return { demo: !accounts.has(token), privateAvailable: accounts.size > 0 }
+  })
+  app.get('/api/desk', async (req) => {
+    const user = auth(req)
+    const { run } = z.object({ run: z.uuid().optional() }).parse(req.query)
+    return view(user, await events(user.desk), run)
+  })
+  app.post('/api/import', { config: { rateLimit: { max: 10 } } }, async (req) => {
+    const user = auth(req)
+    const { revision, files } = z
+      .strictObject({
+        revision: id,
+        files: z
+          .array(z.strictObject({ name: z.string().max(256), data: z.string() }))
+          .min(1)
+          .max(64)
+          .optional(),
+      })
+      .parse(req.body)
+    if (!files && !user.demo) throw new InputError('Use the demo desk for samples.')
+    const input = files?.map((f) => ({ name: f.name, data: Buffer.from(f.data, 'base64') })) ?? [
+      { name: 'sample.zip', data: seed },
+    ]
+    await queue(user, revision, await storeFiles(input, user.demo))
+    return { queued: true }
+  })
+  app.post('/api/action', async (req) => {
+    const user = auth(req)
+    const body = z.strictObject({ revision: id, action }).parse(req.body)
+    const history = await events(user.desk)
+    if (body.revision !== history.length)
+      throw new Conflict('The run changed. Reload the desk and try again.')
+    await append(user.desk, body.revision, decide(user, history, body.action))
+    return { ok: true }
+  })
+  app.get('/api/file/:hash', async (req, reply) => {
+    const user = auth(req)
+    const { hash } = z.object({ hash: z.string() }).parse(req.params)
+    const source = (await events(user.desk)).flatMap((e) => e.files ?? []).find((f) => f.hash === hash)
+    if (!source) throw new InputError('No such file.')
+    return reply
+      .type(source.type)
+      .header(
+        'Content-Disposition',
+        (source.type === 'text/csv' ? 'attachment' : 'inline') + '; filename="' + source.name + '"',
+      )
+      .send(await load(hash))
+  })
+  app.post('/api/export', async (req, reply) => {
+    const user = auth(req)
+    const { revision, format, run } = z
+      .strictObject({ revision: id, format: z.enum(['csv', 'zip']), run: z.uuid() })
+      .parse(req.body)
+    const history = await events(user.desk)
+    const state = view(user, history, run)
+    if (!state.batch || state.run !== state.runs[0]) throw new InputError('Select an active run.')
+    if (format === 'csv' && !state.payments.length)
+      throw new InputError('Approve at least one payment first.')
+    const event = { kind: 'exported' as const, format, run, by: user.by, at: new Date().toISOString() }
+    const output =
+      format === 'csv' ? Buffer.from(bank(state.payments)) : await audit([...history, event], run)
+    await append(user.desk, revision, event)
+    return reply.type(format === 'csv' ? 'text/csv' : 'application/zip').send(output)
+  })
+  if (production) await app.register(files, { root: resolve('dist') })
+  return app
+}
