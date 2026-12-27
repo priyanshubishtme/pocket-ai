@@ -10,6 +10,18 @@ delete process.env.S3_BUCKET
 const { init } = await import('../server/store')
 const { append, decide, view } = await import('../server/desk')
 const { bank, audit } = await import('../server/export')
+const { embeddedWorker } = await import('../server/worker')
+it('wakes for a second upload that arrives during an empty queue check', async () => {
+  let checks = 0
+  const wake = embeddedWorker(async () => {
+    checks++
+    return checks === 2
+  })
+  await Promise.all([wake(), wake()])
+  expect(checks).toBe(3)
+  await wake()
+  expect(checks).toBe(4)
+})
 const user = { desk: 'demo', by: defaults.approver, demo: true }
 const batch = exampleBatch()
 const base = { run: 'a', at: '2026-12-27', by: user.by }

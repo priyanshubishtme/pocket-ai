@@ -49,7 +49,7 @@ function auth(req: FastifyRequest): User {
   }
   throw new InputError('Your session ended. Open the desk again.')
 }
-export async function api(production = false) {
+export async function api(production = false, onQueued?: () => void) {
   const app = Fastify({
     bodyLimit: 30 * 1024 * 1024,
     trustProxy: process.env.RENDER === 'true' ? (_address, hop) => hop === 0 : false,
@@ -129,6 +129,7 @@ export async function api(production = false) {
       { name: 'sample.zip', data: seed },
     ]
     await queue(user, revision, await storeFiles(input, user.demo))
+    onQueued?.()
     return { queued: true }
   })
   app.post('/api/action', async (req) => {
