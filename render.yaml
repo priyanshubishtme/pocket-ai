@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: vouch-desk
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: EXTERNAL_WORKER
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+  - type: worker
+    name: vouch-worker
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run worker
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: vouch-desk
+          envVarKey: DATABASE_URL

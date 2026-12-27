@@ -30,16 +30,31 @@ export async function query(q: string, ...params: Param[]) {
   return db!.prepare(q.replace(/\$\d+/g, '?')).all(...params)
 }
 export async function init() {
-  await query(
+  if (process.env.RENDER === 'true' && !sql)
+    throw new Error('Set DATABASE_URL for both Render services.')
+  if (sql) {
+    // Serialize web and worker startup on a brand new database.
+    await sql.begin(async (tx) => {
+      await tx`SELECT pg_advisory_xact_lock(1287624412)`
+      await migrate(async (statement) => {
+        await tx.unsafe(statement)
+      })
+    })
+  } else await migrate(query)
+}
+async function migrate(execute: (statement: string) => Promise<unknown>) {
+  await execute(
     'CREATE TABLE IF NOT EXISTS vouch_events (desk text NOT NULL, revision integer NOT NULL CHECK(revision>0), kind text NOT NULL, payload text NOT NULL, PRIMARY KEY(desk,revision))',
   )
-  await query('CREATE TABLE IF NOT EXISTS vouch_files (hash text PRIMARY KEY, content bytea NOT NULL)')
-  await query('CREATE TABLE IF NOT EXISTS vouch_readings (hash text PRIMARY KEY, payload text NOT NULL)')
+  await execute('CREATE TABLE IF NOT EXISTS vouch_files (hash text PRIMARY KEY, content bytea NOT NULL)')
+  await execute(
+    'CREATE TABLE IF NOT EXISTS vouch_readings (hash text PRIMARY KEY, payload text NOT NULL)',
+  )
   if (sql) {
-    await query(`CREATE OR REPLACE FUNCTION vouch_refuse_rewrite() RETURNS trigger LANGUAGE plpgsql
+    await execute(`CREATE OR REPLACE FUNCTION vouch_refuse_rewrite() RETURNS trigger LANGUAGE plpgsql
       AS $$ BEGIN RAISE EXCEPTION 'Vouch records are append only'; END $$`)
     for (const table of ['vouch_events', 'vouch_files', 'vouch_readings']) {
-      await query(`CREATE OR REPLACE TRIGGER refuse_rewrite BEFORE UPDATE OR DELETE OR TRUNCATE ON ${table}
+      await execute(`CREATE OR REPLACE TRIGGER refuse_rewrite BEFORE UPDATE OR DELETE OR TRUNCATE ON ${table}
         FOR EACH STATEMENT EXECUTE FUNCTION vouch_refuse_rewrite()`)
     }
   } else {
