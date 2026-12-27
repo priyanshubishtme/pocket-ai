@@ -66,8 +66,8 @@ export function Invoice({
   const supplier = batch.records.suppliers.find((s) => s.gstin === inv?.gstin)
   const payment = d.payments.find((p) => p.id === row.id)
   const qty =
-    inv?.lines.length === 1 && row.findings.some((f) => f.rule === 'R-04') && order.length === 1
-      ? order[0].open
+    inv?.lines.length === 1 && row.findings.some((f) => f.rule === 'R-04') && row.matched
+      ? row.matched[0].qty
       : null
   return (
     <article className="invoice surface">
@@ -141,36 +141,59 @@ export function Invoice({
             <thead>
               <tr>
                 <th>Item</th>
-                <th>Qty × rate</th>
+                {row.matched && <th>PO {inv.po}</th>}
+                <th>Invoice</th>
                 <th>Printed</th>
+                {row.allowed !== null && <th>Eligible</th>}
               </tr>
             </thead>
             <tbody>
               {inv.lines.map((l, i) => (
                 <tr key={i}>
-                  <td>{l.description}</td>
+                  <td>
+                    {l.description}
+                    <small className="anchor">{r.lines[i].qty.at}</small>
+                  </td>
+                  {row.matched && (
+                    <td>
+                      {row.matched[i].open} × {rupees(row.matched[i].rate)}
+                      <small className="anchor">orders.csv · row {row.matched[i].orderRow}</small>
+                    </td>
+                  )}
                   <td>
                     {l.qty} × {rupees(l.rate)}
                   </td>
                   <td>{rupees(l.amount)}</td>
+                  {row.allowed !== null && (
+                    <td>{row.matched ? inr(row.matched[i].eligible) : rupees(l.amount)}</td>
+                  )}
                 </tr>
               ))}
               {inv.taxes.map((t, i) => (
                 <tr key={i}>
-                  <td>{t.head}</td>
+                  <td>
+                    {t.head}
+                    <small className="anchor">{r.taxes[i].amount.at}</small>
+                  </td>
+                  {row.matched && <td>—</td>}
                   <td>{t.rate}%</td>
                   <td>{rupees(t.amount)}</td>
+                  {row.allowed !== null && <td>{inr(row.eligibleTaxes![i])}</td>}
                 </tr>
               ))}
               {inv.rounding !== 0 && (
                 <tr>
-                  <td colSpan={2}>Rounding</td>
+                  <td colSpan={row.matched ? 3 : 2}>Rounding</td>
                   <td>{rupees(inv.rounding)}</td>
+                  {row.allowed !== null && (
+                    <td>{row.allowed === row.computed ? rupees(inv.rounding) : '—'}</td>
+                  )}
                 </tr>
               )}
               <tr>
-                <th colSpan={2}>Recomputed total</th>
+                <th colSpan={row.matched ? 3 : 2}>Recomputed total</th>
                 <th>{inr(row.computed!)}</th>
+                {row.allowed !== null && <th>{inr(row.allowed)}</th>}
               </tr>
             </tbody>
           </table>

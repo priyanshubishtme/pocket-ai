@@ -80,6 +80,15 @@ export type Finding = {
   action?: string
 }
 export type Result = {
+  matched?: {
+    open: number
+    qty: number
+    rate: number
+    eligible: number
+    orderRow: number
+    receipt: string
+  }[]
+  eligibleTaxes?: number[]
   id: number
   status: Finding['status'] | 'Pass'
   findings: Finding[]

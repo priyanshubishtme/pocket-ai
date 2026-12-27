@@ -665,3 +665,15 @@ form input:disabled {
     font-size: 22px;
   }
 }
+.anchor {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.invoice .math table {
+  font-size: 13px;
+}
+.invoice .math th:last-child {
+  color: var(--blue);
+}

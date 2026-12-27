@@ -69,6 +69,7 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
     let base = 0,
       eligible = 0
     const usage = new Map<string, number>()
+    const matched: NonNullable<Result['matched']> = []
     for (const l of lines) {
       const value = lineValue(l.qty, l.rate)
       base += value
@@ -187,7 +188,16 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
               (order.rate ? ' (+' + Number(((l.rate / order.rate - 1) * 100).toFixed(2)) + '%)' : ''),
             rupees(order.rate) + ' · ' + policy.price + '% tolerance',
           )
-        eligible += lineValue(qty, over ? order.rate : l.rate)
+        const lineCap = lineValue(qty, over ? order.rate : l.rate)
+        matched.push({
+          open,
+          qty,
+          rate: order.rate,
+          eligible: lineCap,
+          receipt: order.receipt,
+          orderRow: orders.indexOf(order) + 2,
+        })
+        eligible += lineCap
         if (!order.receipt.trim())
           add(
             'R-07',
@@ -217,13 +227,25 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
           master.phone +
           ' from the supplier register. Verify the change independently and record when it arrived.',
       )
+    if (eligible === 0 && findings.length === 0)
+      add('R-05', 'Hold', 'Check the agreed amount', 'Zero eligible value', 'A positive matched amount')
     const status =
       (['Block', 'Hold', 'Review'] as const).find((s) => findings.some((f) => f.status === s)) ?? 'Pass'
     const restricted = status === 'Block' || status === 'Hold' || findings.some((f) => f.rule === 'R-02')
-    const cap =
-      eligible === base ? computed : eligible + taxes.reduce((n, t) => n + taxValue(eligible, t.rate), 0)
+    const eligibleTaxes = taxes.map((t) => taxValue(eligible, t.rate))
+    const cap = eligible === base ? computed : eligible + eligibleTaxes.reduce((n, tax) => n + tax, 0)
     const allowed = restricted || cap <= 0 ? null : Math.min(cap, computed)
     if (allowed) for (const [k, n] of usage) reserved.set(k, (reserved.get(k) ?? 0) + n)
-    return { id, status, findings, invoice, computed, allowed, duplicate }
+    return {
+      id,
+      status,
+      findings,
+      invoice,
+      computed,
+      allowed,
+      duplicate,
+      matched: matched.length === lines.length ? matched : undefined,
+      eligibleTaxes,
+    }
   })
 }

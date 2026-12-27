@@ -26,6 +26,8 @@ describe('payment checks', () => {
   })
   it('limits approval to 40 pieces including GST', () => {
     expect(rows[12].allowed).toBe(11705600)
+    expect(rows[12].eligibleTaxes).toEqual([1785600])
+    expect(rows[12].matched?.[0]).toMatchObject({ open: 40, qty: 40, rate: 2480, receipt: 'GRN-8871' })
     expect(rows[12].findings[0].title).toContain('9,920')
   })
   it('stops an incorrect line under a correct total', () =>

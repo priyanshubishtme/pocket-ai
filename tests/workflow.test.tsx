@@ -75,6 +75,7 @@ it('walks the exception queue, inspects a hold and reviews the export controls',
   const user = userEvent.setup()
   render(<Desk sample />)
   await screen.findByText('12 passed')
+  expect(screen.getByText('₹17,856')).toBeTruthy()
   await user.click(btn(/Approve 40 pcs/))
   await user.click(btn(/Confirm ₹1,17,056/))
   await screen.findByText(/Approval recorded/)
