@@ -167,10 +167,22 @@ export default function Desk({ sample }: { sample: boolean }) {
     return (
       match &&
       (filter === 'All' ||
-        (filter === 'Exceptions' ? queue.includes(r) : r.status === filter && outstanding(d, r)))
+        (filter === 'Exceptions'
+          ? queue.includes(r)
+          : r.status === filter && (filter === 'Pass' || outstanding(d, r))))
     )
   })
   const row = list.find((r) => r.id === selected) ?? list[0]
+  const changeFilter = (next: string) => {
+    filterBy(next)
+    pick(undefined)
+    searchFor('')
+  }
+  const focusRow = (id: number) => {
+    pick(id)
+    tell('')
+    if (window.innerWidth < 801) window.scrollTo(0, 0)
+  }
   const importing = (
     <div className="import">
       <p>
@@ -388,10 +400,26 @@ export default function Desk({ sample }: { sample: boolean }) {
             {tab === 0 && (
               <>
                 <div className="summary between">
-                  <span>
-                    <b>{d.rows.filter((r) => r.status === 'Pass').length} passed</b> · {queue.length}{' '}
-                    exceptions left
-                  </span>
+                  <div className="statusFilters" role="group" aria-label="Filter by outcome">
+                    <button
+                      className="Pass"
+                      aria-pressed={filter === 'Pass'}
+                      onClick={() => changeFilter(filter === 'Pass' ? 'Exceptions' : 'Pass')}
+                    >
+                      <b>{d.rows.filter((r) => r.status === 'Pass').length} passed</b>
+                    </button>
+                    {(['Review', 'Hold', 'Block'] as const).map((status) => (
+                      <button
+                        key={status}
+                        className={status}
+                        aria-pressed={filter === status}
+                        onClick={() => changeFilter(filter === status ? 'Exceptions' : status)}
+                      >
+                        {queue.filter((r) => r.status === status).length}{' '}
+                        {status === 'Block' ? 'blocked' : status === 'Hold' ? 'on hold' : 'to review'}
+                      </button>
+                    ))}
+                  </div>
                   <button className="link row" onClick={() => select(1)}>
                     {passes.length && !archived
                       ? passes.length + ' ready to approve'
@@ -417,10 +445,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                       <select
                         aria-label="Filter invoices"
                         value={filter}
-                        onChange={(e) => {
-                          filterBy(e.target.value)
-                          pick(undefined)
-                        }}
+                        onChange={(e) => changeFilter(e.target.value)}
                       >
                         {['Exceptions', 'Review', 'Hold', 'Block', 'Pass', 'All'].map((f) => (
                           <option key={f}>{f}</option>
@@ -428,16 +453,27 @@ export default function Desk({ sample }: { sample: boolean }) {
                       </select>
                     </div>
                     <div className="list">
-                      {list.map((r) => {
+                      {list.map((r, index) => {
                         const e = d.batch!.entries[r.id].reading
                         return (
                           <button
                             key={r.id}
                             className={r === row ? 'chosen' : ''}
-                            onClick={() => {
-                              pick(r.id)
-                              tell('')
-                              if (window.innerWidth < 801) window.scrollTo(0, 0)
+                            aria-current={r === row ? 'true' : undefined}
+                            onClick={() => focusRow(r.id)}
+                            onKeyDown={(e) => {
+                              if (e.altKey || e.ctrlKey || e.metaKey) return
+                              const offset = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+                              if (!offset) return
+                              e.preventDefault()
+                              const next = list[index + offset]
+                              if (!next) return
+                              const target =
+                                offset === 1
+                                  ? e.currentTarget.nextElementSibling
+                                  : e.currentTarget.previousElementSibling
+                              if (target instanceof HTMLElement) target.focus()
+                              if (window.innerWidth > 800) focusRow(next.id)
                             }}
                           >
                             <div className="between">
