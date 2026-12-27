@@ -11,6 +11,7 @@ import {
   LogOut,
   FileArchive,
   FileDown,
+  FolderOpen,
   RefreshCw,
   ChevronLeft,
 } from 'lucide-react'
@@ -50,6 +51,7 @@ export default function Desk({ sample }: { sample: boolean }) {
   const [on, schedule] = useState(date)
   const started = useRef(false)
   const input = useRef<HTMLInputElement>(null)
+  const folder = useRef<HTMLInputElement>(null)
   function reset() {
     select(0)
     filterBy('Exceptions')
@@ -125,6 +127,7 @@ export default function Desk({ sample }: { sample: boolean }) {
   function close() {
     if (!busy) {
       open('')
+      attach([])
       fail('')
     }
   }
@@ -193,7 +196,23 @@ export default function Desk({ sample }: { sample: boolean }) {
             multiple
             hidden
             accept=".zip,.pdf,.jpg,.jpeg,.png,.csv"
-            onChange={(e) => attach(Array.from(e.target.files ?? []))}
+            onChange={(e) => {
+              attach(Array.from(e.target.files ?? []))
+              e.target.value = ''
+            }}
+          />
+          <input
+            hidden
+            type="file"
+            multiple
+            ref={(el) => {
+              folder.current = el
+              el?.setAttribute('webkitdirectory', '')
+            }}
+            onChange={(e) => {
+              attach(Array.from(e.target.files ?? []).filter((f) => !f.name.startsWith('.')))
+              e.target.value = ''
+            }}
           />
           <button
             className="drop"
@@ -214,15 +233,23 @@ export default function Desk({ sample }: { sample: boolean }) {
             </b>
             <small>
               {files.length
-                ? files.map((f) => f.name).join(', ')
+                ? files
+                    .slice(0, 3)
+                    .map((f) => f.name)
+                    .join(', ') + (files.length > 3 ? ' and ' + (files.length - 3) + ' more' : '')
                 : 'PDF, JPG, PNG and CSV, or one ZIP · 20 MB total'}
             </small>
           </button>
-          {files.length > 0 && (
-            <button className="primary" disabled={busy} onClick={() => run(() => start(d, files))}>
-              Check files <ArrowRight />
+          <div className="between">
+            <button className="link row" disabled={busy} onClick={() => folder.current?.click()}>
+              <FolderOpen size={16} /> Choose folder
             </button>
-          )}
+            {files.length > 0 && (
+              <button className="primary" disabled={busy} onClick={() => run(() => start(d, files))}>
+                Check files <ArrowRight />
+              </button>
+            )}
+          </div>
         </>
       )}
     </div>
@@ -336,7 +363,11 @@ export default function Desk({ sample }: { sample: boolean }) {
                 </div>
                 <h1>{tabs[tab]}</h1>
               </div>
-              <button className="secondary" onClick={() => open('Verification settings')}>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => open('Verification settings')}
+              >
                 <Settings2 /> Thresholds
               </button>
             </div>
@@ -474,7 +505,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                     <h2>{inr(total)}</h2>
                   </div>
                   {passes.length > 0 && !archived && (
-                    <button className="primary" onClick={() => confirm(passes)}>
+                    <button className="primary" disabled={busy} onClick={() => confirm(passes)}>
                       Review {passes.length} passed invoices <ArrowRight />
                     </button>
                   )}
