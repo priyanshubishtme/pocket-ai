@@ -108,7 +108,7 @@
 }
 .trail {
   position: absolute;
-  inset: 40% 4% 24% 66%;
+  inset: 39% 4% 29% 66%;
   pointer-events: none;
 }
 .trail > svg {
@@ -248,7 +248,7 @@
   }
   .trail {
     top: 37%;
-    bottom: 22%;
+    bottom: 28%;
   }
 }
 @media (max-aspect-ratio: 6/5) {
@@ -333,15 +333,15 @@
   }
   .home:before {
     top: auto;
-    height: min(110vw, 59%);
+    height: min(132vw, 62%);
     background-size: cover;
-    background-position: 56% 74%;
+    background-position: 65% 74%;
     mask-image: linear-gradient(transparent, black 23%);
   }
   .trail {
-    inset: auto 2% min(23vw, 12vh) auto;
+    inset: auto 2% min(33vw, 16vh) auto;
     width: 32%;
-    height: min(36vw, 20vh);
+    height: min(40vw, 22vh);
   }
   .float {
     font-size: clamp(8px, 1.95vw, 11px);
