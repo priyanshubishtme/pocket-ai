@@ -22,7 +22,7 @@ export default function Account({ signup }: { signup: boolean }) {
               {access
                 ? 'Enter the access key provided by your team.'
                 : signup
-                  ? 'Upload spreadsheets, save your runs and return to review flagged bills. Use a unique password and keep it safe. This pilot has no password reset.'
+                  ? 'Choose a bill photo, PDF or spreadsheet and save your runs. AI reading depends on the desk setup. Use a unique password and keep it safe. This pilot has no password reset.'
                   : 'Sign in to continue your last run or upload new bills.'}
             </p>
             <form

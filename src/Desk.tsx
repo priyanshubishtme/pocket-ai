@@ -16,6 +16,7 @@ import {
   ChevronLeft,
 } from 'lucide-react'
 import { Share, Flags, History, stamp } from './Reports'
+import BillUpload from './BillUpload'
 import { Brand, Modal } from './common'
 import { Badge, Invoice } from './Invoice'
 import { call, get, download, upload } from './api'
@@ -203,7 +204,7 @@ export default function Desk({ sample }: { sample: boolean }) {
     tell('')
     if (window.innerWidth < 801) window.scrollTo(0, 0)
   }
-  const importing = (
+  const standardImport = (
     <div className="import">
       <p>
         {d.member
@@ -297,6 +298,26 @@ export default function Desk({ sample }: { sample: boolean }) {
         </>
       )}
     </div>
+  )
+  const importing = d.member ? (
+    <BillUpload
+      connected={d.connected}
+      busy={busy}
+      submit={(selected) =>
+        run(async () => {
+          if (selected) return start(d, selected)
+          const response = await fetch('/example-bill.pdf')
+          if (!response.ok) throw new Error('The sample PDF could not be opened.')
+          return start(d, [
+            new File([await response.blob()], 'example-bill.pdf', { type: 'application/pdf' }),
+          ])
+        })
+      }
+    >
+      {standardImport}
+    </BillUpload>
+  ) : (
+    standardImport
   )
   const exportFile = (format: string) =>
     run(async () => {

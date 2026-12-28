@@ -22,13 +22,34 @@ export function Badge({ status }: { status: Result['status'] }) {
     </span>
   )
 }
+const fieldNames: Record<string, string> = {
+  vendor: 'Supplier',
+  gstin: 'GSTIN',
+  number: 'Bill number',
+  date: 'Bill date',
+  due: 'Due date',
+  po: 'Purchase order',
+  account: 'Account number',
+  ifsc: 'IFSC',
+  total: 'Total (₹)',
+  rounding: 'Rounding (₹)',
+  qty: 'Quantity',
+  amount: 'Amount (₹)',
+  description: 'Description',
+  head: 'GST type',
+}
+function fieldLabel(label: string, index: number, count: number) {
+  const prefix =
+    index === 0 ? '' : index <= count ? 'Item ' + index + ' · ' : 'Tax ' + (index - count) + ' · '
+  return prefix + (fieldNames[label] ?? (index <= count ? 'Unit price (₹)' : 'Rate (%)'))
+}
 function fields(r: Reading, csv = false) {
   const { lines, taxes, ...header } = r
   return [header, ...lines, ...taxes].flatMap((group, index) =>
     Object.entries(group).map(([label, field]) => (
       <tr key={index + label}>
-        <td>{label}</td>
-        <td>{field.v ?? 'Unreadable'}</td>
+        <td>{fieldLabel(label, index, lines.length)}</td>
+        <td>{field.v === null || field.c < 0.85 ? <mark>{field.v ?? 'Unreadable'}</mark> : field.v}</td>
         {!csv && (
           <>
             <td>{Math.round(field.c * 100)}%</td>
@@ -88,6 +109,28 @@ export function Invoice({
         Issued {r.date.v ?? '—'} <span>·</span> Due {r.due.v ?? '—'} <span>·</span>{' '}
         {r.po.v === 'NONE' ? 'No PO' : 'PO ' + (r.po.v ?? '—')}
       </div>
+      {batch.extractionOnly && (
+        <details className="readFields" open>
+          <summary>
+            Extracted fields <ChevronDown size={16} />
+          </summary>
+          <p>Check these values against the original. Highlighted fields need a closer look.</p>
+          <div className="math">
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Value</th>
+                  <th>Confidence</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody>{fields(r)}</tbody>
+            </table>
+          </div>
+          <Original source={source} />
+        </details>
+      )}
       <div className="findings">
         {row.findings.map((f, i) => (
           <section key={i} className={'finding ' + f.status}>
@@ -264,7 +307,7 @@ export function Invoice({
               <tbody>{fields(r, source.type === 'text/csv')}</tbody>
             </table>
           </div>
-          <h3>Reference files</h3>
+          {batch.references.length > 0 && <h3>Reference files</h3>}
           {order.map((o) => (
             <p key={o.description}>
               PO {o.po} · {o.description} · {o.open} pcs at {rupees(o.rate)} ·{' '}
