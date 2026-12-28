@@ -1,3 +1,5 @@
+import { reviewFields } from '../src/reviewFields'
+import { reviewedFields } from '../shared/review'
 import { it, expect } from 'vitest'
 import { billFields } from '../src/billFields'
 it('preserves dates and separates the subtotal, split tax and invoice total', () => {
@@ -61,4 +63,33 @@ it('keeps a single item amount separate from tax and does not guess a multi-item
   const bill = '02 ITEMS / INR\nAMOUNT | 109120\n03 TAX / INR\nAMOUNT | 19641.6'
   expect(billFields(bill).subtotal).toBe('109120')
   expect(billFields(bill.replace('03 TAX', 'AMOUNT | 2000\n03 TAX')).subtotal).toBe('')
+})
+it('keeps item amounts, split GST and leading account digits for review', () => {
+  const draft = reviewFields(`Ravi Stores
+Invoice No. RS-773
+Date: 12/01/2026
+Due: 22/01/2026
+PO: P1
+GSTIN: 07ABCDE1000F1Z5
+Steel bolt 2 50 100
+Steel plate 1 300 300
+CGST 9% 36.00
+SGST 9% 36.00
+Total 472
+Account No. 000012345678
+IFSC DEMO0000145`)
+  const { reading, issues } = reviewedFields(draft)
+  expect(issues).toEqual([])
+  expect(reading.account.v).toBe('000012345678')
+  expect(reading.date.v).toBe('2026-01-12')
+  expect(reading.lines.map((l) => l.amount.v)).toEqual([100, 300])
+  expect(reading.taxes.map((t) => t.head.v)).toEqual(['CGST', 'SGST'])
+})
+it('reads labelled item and tax amounts independently', () => {
+  const draft = reviewFields(
+    'DESCRIPTION | Box\nQTY | 44\nRATE | 2480\nAMOUNT | 109120\nHEAD | IGST\nRATE | 18\nAMOUNT | 19641.6\nROUNDING | 0.4',
+  )
+  expect(draft.lines[0]).toEqual({ description: 'Box', qty: '44', rate: '2480', amount: '109120' })
+  expect(draft.taxes[0]).toEqual({ head: 'IGST', rate: '18', amount: '19641.6' })
+  expect(draft.rounding).toBe('0.4')
 })
