@@ -9,7 +9,7 @@ import { guides } from '../src/guides'
 afterEach(cleanup)
 it('connects the painted invoice example to the sample and all six guides', () => {
   render(<Home />)
-  expect(screen.getByRole('heading', { name: 'Spot overcharges before you pay.' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Check your bills before you pay.' })).toBeTruthy()
   const scene = screen.getByRole('figure')
   expect(within(scene).getByRole('img', { name: /fruit seller/i }).getAttribute('src')).toBe(
     '/shopkeeper.webp',

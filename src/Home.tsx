@@ -7,7 +7,6 @@ import {
   CircleAlert,
   Play,
   Menu,
-  Plus,
   Pause,
   Files,
   Calculator,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react'
 import { Brand, Modal } from './common'
 
-import { checks } from './guides'
+import { Features, Questions } from './LandingDetails'
 import { Footer } from './Guide'
 
 const tour = [
@@ -49,28 +48,6 @@ const tour = [
     'No money moves',
   ],
 ] as const
-const faq = [
-  [
-    'Can Vouch move money?',
-    'No. You choose what to approve and download a payment file. Your bank handles any transfers.',
-  ],
-  [
-    'Can I try it without an account?',
-    'Yes. Try the sample run with fictional suppliers, or download the sample ZIP and import it in the demo desk.',
-  ],
-  [
-    'What files can I use?',
-    'A configured private desk accepts PDF, JPG and PNG invoices plus orders.csv, suppliers.csv and debits.csv. Upload them together or as a ZIP. The demo accepts the supplied samples only.',
-  ],
-  [
-    'What does AI decide?',
-    'A connected model reads invoice fields. Code checks the arithmetic and matching records. You authorise each payment. The built-in demo reads the text in its PDFs directly.',
-  ],
-  [
-    'What happens to a blocked invoice?',
-    'It stays out of the payment file. Check the evidence, ask the supplier for a correction and start a new run with the corrected records.',
-  ],
-]
 function Tour({ close }: { close: () => void }) {
   const [step, set] = useState(0)
   const [playing, play] = useState(true)
@@ -131,132 +108,114 @@ function Tour({ close }: { close: () => void }) {
 }
 export default function Home() {
   const [panel, open] = useState('')
-  const nav = ['How it works', 'Verification', 'FAQ']
   const close = () => open('')
+  const links = (
+    <>
+      <a href="#features" onClick={close}>
+        Features
+      </a>
+      <button onClick={() => open('How it works')}>How it works</button>
+      <a href="#faq" onClick={close}>
+        FAQ
+      </a>
+      <a href="#start" onClick={close}>
+        Guides
+      </a>
+    </>
+  )
   return (
     <>
-      <main className="home">
-        <header>
-          <Brand />
-          <nav>
-            {nav.map((n) => (
-              <button key={n} onClick={() => open(n)}>
-                {n}
-              </button>
-            ))}
-            <a href="#start">Guides</a>
-          </nav>
-          <a className="enter" href="#desk">
-            Open desk <ArrowUpRight />
-          </a>
-          <button className="mobile icon" aria-label="Menu" onClick={() => open('Menu')}>
-            <Menu />
-          </button>
-        </header>
-        <div className="hero">
-          <div className="eyebrow">Supplier invoice checks</div>
-          <h1>
-            Spot overcharges{' '}
-            <br />
-            before you <em>pay.</em>
-          </h1>
-          <p>
-            Vouch compares each bill with your order
-            <br className="desktop" /> and flags extra items or higher prices.
-          </p>
-          <div className="row calls">
-            <a href="#demo" className="primary">
-              Try sample run <ArrowRight />
+      <main>
+        <div className="home">
+          <header>
+            <Brand />
+            <nav aria-label="Main">{links}</nav>
+            <a className="enter" href="#desk">
+              Open desk <ArrowUpRight />
             </a>
-            <button className="watch" onClick={() => open(nav[0])}>
-              <span>
-                <Play fill="currentColor" strokeWidth={0} />
-              </span>
-              Watch tour
+            <button className="mobile icon" aria-label="Menu" onClick={() => open('Menu')}>
+              <Menu />
             </button>
+          </header>
+          <div className="hero">
+            <div className="eyebrow">For shopkeepers and small businesses</div>
+            <h1>
+              Check your bills <br />
+              before you <em>pay.</em>
+            </h1>
+            <p>
+              Vouch checks bills against your orders
+              <br className="desktop" /> for extra items and higher prices.
+            </p>
+            <div className="row calls">
+              <a href="#demo" className="primary">
+                Try sample run <ArrowRight />
+              </a>
+              <button className="watch" onClick={() => open('How it works')}>
+                <span>
+                  <Play fill="currentColor" strokeWidth={0} />
+                </span>
+                Watch tour
+              </button>
+            </div>
           </div>
+          <figure className="scene">
+            <img
+              src="/shopkeeper.webp"
+              alt="A fruit seller checks a supplier’s invoice against her order book with a calculator at her stall."
+              fetchPriority="high"
+            />
+            <figcaption className="trail" aria-label="Example from invoice INV-2291">
+              <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  d="M110 30 C235 63 185 135 100 150 S-3 247 106 280"
+                  fill="none"
+                  stroke="#ffe3c3"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="5 8"
+                />
+              </svg>
+              <div className="float order">
+                <span>
+                  <ClipboardCheck />
+                </span>
+                <div>
+                  Purchase order<strong>40 ordered</strong>
+                </div>
+              </div>
+              <div className="float billed">
+                <span>
+                  <ReceiptText />
+                </span>
+                <div>
+                  Invoice<strong>44 billed</strong>
+                </div>
+              </div>
+              <div className="float difference">
+                <span>
+                  <CircleAlert />
+                </span>
+                <div>
+                  Needs review<strong>4 extra units</strong>
+                </div>
+              </div>
+            </figcaption>
+          </figure>
+          {panel && (
+            <Modal title={panel} close={close}>
+              {panel === 'Menu' ? (
+                <nav className="links" aria-label="Mobile">
+                  {links}
+                </nav>
+              ) : (
+                <Tour close={close} />
+              )}
+            </Modal>
+          )}
         </div>
-        <figure className="scene">
-          <img
-            src="/shopkeeper.webp"
-            alt="A fruit seller checks a supplier’s invoice against her order book with a calculator at her stall."
-            fetchPriority="high"
-          />
-          <figcaption className="trail" aria-label="Example from invoice INV-2291">
-            <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
-              <path
-                d="M110 30 C235 63 185 135 100 150 S-3 247 106 280"
-                fill="none"
-                stroke="#ffe3c3"
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeDasharray="5 8"
-              />
-            </svg>
-            <div className="float order">
-              <span>
-                <ClipboardCheck />
-              </span>
-              <div>
-                Purchase order<strong>40 ordered</strong>
-              </div>
-            </div>
-            <div className="float billed">
-              <span>
-                <ReceiptText />
-              </span>
-              <div>
-                Invoice<strong>44 billed</strong>
-              </div>
-            </div>
-            <div className="float difference">
-              <span>
-                <CircleAlert />
-              </span>
-              <div>
-                Needs review<strong>4 extra units</strong>
-              </div>
-            </div>
-          </figcaption>
-        </figure>
-        {panel && (
-          <Modal title={panel} close={close}>
-            {panel === 'Menu' ? (
-              <div className="links">
-                {nav.map((n) => (
-                  <button key={n} onClick={() => open(n)}>
-                    {n}
-                    <ArrowRight />
-                  </button>
-                ))}
-                <a className="guideMenu" href="#start">
-                  Guides <ArrowRight />
-                </a>
-              </div>
-            ) : panel === nav[0] ? (
-              <Tour close={close} />
-            ) : (
-              <>
-                {panel === nav[1] && (
-                  <p>Eight invoice checks, plus a bank statement match to catch prior payments.</p>
-                )}
-                {(panel === nav[1] ? checks : faq).map(([q, a], i) => (
-                  <details key={q}>
-                    <summary>
-                      {panel === nav[1] && <small>0{i + 1}</small>}
-                      {q}
-                      <Plus size={17} />
-                    </summary>
-                    <p>{a}</p>
-                  </details>
-                ))}
-                <a href="#demo" className="primary after" onClick={close}>
-                  Try sample run <ArrowRight />
-                </a>
-              </>
-            )}
-          </Modal>
-        )}
+        <Features />
+        <Questions />
       </main>
       <Footer />
     </>

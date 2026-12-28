@@ -36,6 +36,7 @@ export function Footer({ current }: { current?: Page }) {
             Open desk <ArrowUpRight size={14} />
           </a>
           <a href="#demo">Try sample run</a>
+          <a href="#features">Features</a>
           <GuideLink guide={guides[2]} current={current} />
         </nav>
         <nav aria-label="Guides">
@@ -48,6 +49,7 @@ export function Footer({ current }: { current?: Page }) {
           <h2>Resources</h2>
           <GuideLink guide={guides[1]} current={current} />
           {samples}
+          <a href="#faq">FAQ</a>
           <GuideLink guide={guides[5]} current={current} />
         </nav>
       </div>

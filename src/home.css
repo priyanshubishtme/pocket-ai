@@ -45,13 +45,13 @@
 .home .brand {
   font-size: clamp(29px, 2.6vw, 54px);
 }
-.home nav {
+.home header nav {
   display: flex;
   gap: 3vw;
   margin-left: 7vw;
 }
-.home nav a:hover,
-.home nav button:hover,
+.home header nav a:hover,
+.home header nav button:hover,
 .enter:hover,
 .watch:hover {
   text-decoration: underline;
@@ -64,7 +64,7 @@
 .mobile {
   display: none;
 }
-.guideMenu {
+.links a {
   display: flex;
   justify-content: space-between;
   padding: 14px 0;
@@ -82,7 +82,7 @@
   font-weight: 560;
 }
 .hero h1 {
-  font-size: 4.1vw;
+  font-size: 4.4vw;
   line-height: 1.055;
   font-weight: 530;
   letter-spacing: -0.048em;
@@ -303,7 +303,7 @@
     padding-top: 22px;
     gap: 12px;
   }
-  .home nav {
+  .home header nav {
     display: none;
   }
   .mobile {
@@ -348,7 +348,7 @@
   .home header {
     padding: 12px 0;
   }
-  .home nav {
+  .home header nav {
     gap: 2vw;
     margin-left: 4vw;
     font-size: 13px;

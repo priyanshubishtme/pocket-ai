@@ -14,10 +14,15 @@ function App() {
     if (page) document.querySelector<HTMLElement>('.guideBody h1')?.focus({ preventScroll: true })
   }, [page])
   useEffect(() => {
-    const listen = () => {
-      set(location.hash)
-      window.scrollTo(0, 0)
-    }
+    const section =
+      route === '#features' || route === '#faq' ? document.getElementById(route.slice(1)) : null
+    if (section) {
+      section.scrollIntoView()
+      section.focus({ preventScroll: true })
+    } else window.scrollTo(0, 0)
+  }, [route])
+  useEffect(() => {
+    const listen = () => set(location.hash)
     window.addEventListener('hashchange', listen)
     return () => window.removeEventListener('hashchange', listen)
   }, [])

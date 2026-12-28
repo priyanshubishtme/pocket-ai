@@ -1,0 +1,200 @@
+.landingBlock {
+  padding: clamp(54px, 6vw, 110px) 8%;
+  background: white;
+  outline: none;
+}
+.landingGrid {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: clamp(40px, 7vw, 115px);
+  max-width: 1240px;
+  margin: auto;
+}
+.landingBlock .eyebrow {
+  color: var(--blue);
+}
+.landingBlock h2 {
+  font-size: clamp(34px, 3.3vw, 52px);
+  font-weight: 560;
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+  margin: 12px 0 0;
+  text-wrap: balance;
+}
+.landingBlock p {
+  line-height: 1.62;
+  color: #455875;
+}
+.featureList {
+  list-style: none;
+  display: grid;
+  gap: 24px;
+  padding: 0;
+  margin: 36px 0 0;
+}
+.featureList li {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.featureList li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: #e6efff;
+  color: #205cca;
+}
+.featureList li:nth-child(2) > span {
+  background: #ffecdb;
+  color: #a94c13;
+}
+.featureList li:nth-child(3) > span {
+  background: #dff6eb;
+  color: #107450;
+}
+.featureList li:nth-child(4) > span {
+  background: #eee9ff;
+  color: #6245be;
+}
+.featureList h3 {
+  font-weight: 640;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  margin-bottom: 4px;
+}
+.detailLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.detailLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.billExample {
+  background: #1e72eb url(/meadow.webp) center / cover;
+  border-radius: 28px;
+  padding: clamp(35px, 5vw, 80px) 9%;
+}
+.billPaper {
+  margin: auto;
+  max-width: 410px;
+  background: #fffefa;
+  border-radius: 18px;
+  padding: clamp(22px, 2.5vw, 40px);
+  box-shadow: 0 16px 48px #0d2e6959;
+}
+.billLabel {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 14px;
+}
+.billLabel span {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--muted);
+}
+.billPaper h3 {
+  text-wrap: balance;
+  font-size: clamp(23px, 2vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 22px 0;
+}
+.billPaper dl {
+  padding-top: 10px;
+  border-top: 1px dashed #b7c3d5;
+  margin: 0 0 16px;
+}
+.billPaper dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+.billPaper dd {
+  margin: 0;
+  font-weight: 600;
+}
+.billPaper .extraCost {
+  margin-top: 10px;
+  border-radius: 10px;
+  padding: 12px;
+  background: #ffebd6;
+  color: #8b3b0f;
+  font-weight: 600;
+}
+.billPaper p {
+  font-size: 15px;
+  margin-bottom: 18px;
+}
+#faq {
+  background: #f1f6ff;
+}
+#faq .landingGrid {
+  align-items: start;
+  grid-template-columns: 0.8fr 1.2fr;
+}
+.answers summary {
+  padding-block: 20px;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.answers summary svg {
+  color: var(--blue);
+}
+.answers p {
+  padding: 0 24px 22px 0;
+}
+@media (max-width: 1080px) {
+  .landingBlock {
+    padding-inline: 6%;
+  }
+  .landingGrid {
+    gap: 36px;
+  }
+}
+@media (max-width: 850px) {
+  .landingGrid,
+  #faq .landingGrid {
+    grid-template-columns: 1fr;
+    max-width: 620px;
+  }
+  #faq .landingGrid {
+    gap: 14px;
+  }
+  .billExample {
+    padding: 32px 5%;
+  }
+  .billPaper {
+    padding: 7%;
+  }
+  .featureList li {
+    gap: 13px;
+  }
+  .featureList li > span {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .featureList svg {
+    width: 20px;
+  }
+  .featureList h3,
+  .answers summary {
+    font-size: 17px;
+  }
+  .landingBlock p,
+  .billPaper dl {
+    font-size: 15px;
+  }
+}

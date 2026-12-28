@@ -72,8 +72,23 @@ it('explains the checks, offers a tour and links to the demo', async () => {
   await user.click(btn(/Next/))
   expect(screen.getByText('44 billed · 40 ordered')).toBeTruthy()
   await user.click(btn(/Close/))
-  await user.click(btn(/Verification/))
-  expect(screen.getByText('GST split')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'See all invoice checks' }).getAttribute('href')).toBe(
+    '#checks',
+  )
+})
+it('shows a bill comparison and answers shopkeepers’ questions on the landing page', async () => {
+  const user = userEvent.setup()
+  render(<Home />)
+  expect(screen.getByRole('region', { name: 'What Vouch checks for you' }).id).toBe('features')
+  expect(screen.getByText('₹9,920')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Try this example' }).getAttribute('href')).toBe('#demo')
+  expect(screen.getByRole('region', { name: 'Common questions' }).id).toBe('faq')
+  const question = screen.getByText('Does Vouch pay my suppliers?')
+  await user.click(question)
+  expect(question.closest('details')?.open).toBe(true)
+  expect(screen.getByText(/make payments through your bank/)).toBeTruthy()
+  await user.click(question)
+  expect(question.closest('details')?.open).toBe(false)
 })
 it('walks the exception queue, inspects a hold and reviews the export controls', async () => {
   const batch = exampleBatch()
