@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { inr, rupees, type Result, type Reading, type Source } from '../shared/model'
 import { outstanding, type Desk } from '../shared/desk'
+import { Share } from './Reports'
 import { Modal } from './common'
 
 export function Badge({ status }: { status: Result['status'] }) {
@@ -28,8 +29,12 @@ function fields(r: Reading, csv = false) {
       <tr key={index + label}>
         <td>{label}</td>
         <td>{field.v ?? 'Unreadable'}</td>
-        <td>{Math.round(field.c * 100)}%</td>
-        <td>{field.at}</td>
+        {!csv && (
+          <>
+            <td>{Math.round(field.c * 100)}%</td>
+            <td>{field.at}</td>
+          </>
+        )}
       </tr>
     )),
   )
@@ -205,6 +210,7 @@ export function Invoice({
         <FileText size={16} /> View evidence <ChevronDown size={15} />
       </button>
       <div className="actions">
+        <Share d={d} rows={[row]} contact />
         {outstanding(d, row) ? (
           <>
             <button className="secondary" disabled={disabled} onClick={sendBack}>

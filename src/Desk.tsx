@@ -15,6 +15,7 @@ import {
   RefreshCw,
   ChevronLeft,
 } from 'lucide-react'
+import { Share, Flags, History, stamp } from './Reports'
 import { Brand, Modal } from './common'
 import { Badge, Invoice } from './Invoice'
 import { call, get, download, upload } from './api'
@@ -24,7 +25,7 @@ import './desk.css'
 
 const date = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' })
 type Session = { demo: boolean; privateAvailable: boolean }
-const tabs = ['Review queue', 'Payment run', 'Audit log']
+const tabs = ['Review queue', 'Payment run', 'Audit log', 'Flag log', 'History']
 const labels = {
   queued: 'Files received',
   checked: 'Checks completed',
@@ -412,6 +413,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                   Run {d.run.slice(0, 8)} · {d.rows.length} invoices
                 </div>
                 <h1>{tabs[tab]}</h1>
+                {d.history[0] && <div className="tiny">Imported {stamp(d.history[0].at)}</div>}
               </div>
               <button
                 className="secondary"
@@ -425,16 +427,40 @@ export default function Desk({ sample }: { sample: boolean }) {
               {tabs.map((t, i) => (
                 <button
                   key={t}
+                  aria-pressed={tab === i}
                   className={tab === i ? 'active' : ''}
                   onClick={() => {
                     select(i)
                     tell('')
                   }}
                 >
-                  {t} {i < 2 && <span>{i ? d.payments.length : queue.length}</span>}
+                  {t} {i === 3 && <span>{d.rows.filter((r) => r.status !== 'Pass').length}</span>}{' '}
+                  {i < 2 && <span>{i ? d.payments.length : queue.length}</span>}
                 </button>
               ))}
             </nav>
+            {tab === 3 && (
+              <Flags
+                d={d}
+                today={date()}
+                inspect={(id) => {
+                  changeFilter('All')
+                  select(0)
+                  focusRow(id)
+                }}
+              />
+            )}
+            {tab === 4 && (
+              <History
+                d={d}
+                change={(id) =>
+                  run(async () => {
+                    reset()
+                    await refresh(id)
+                  })
+                }
+              />
+            )}
             {tab === 0 && (
               <>
                 <div className="summary between">
@@ -612,6 +638,7 @@ export default function Desk({ sample }: { sample: boolean }) {
                   </div>
                 )}
                 <div className="row exports">
+                  <Share d={d} rows={d.rows.filter((r) => d.payments.some((p) => p.id === r.id))} />
                   <button
                     className="primary"
                     disabled={busy || !d.payments.length}
@@ -628,7 +655,8 @@ export default function Desk({ sample }: { sample: boolean }) {
             {tab === 2 && (
               <section className="surface section">
                 <div className="between">
-                  <h2>Run history</h2>
+                  <h2>Activity for this run</h2>
+                  <Share d={d} rows={d.rows} />
                   <button className="secondary" disabled={busy} onClick={() => exportFile('zip')}>
                     <FileArchive /> Audit pack
                   </button>
@@ -637,10 +665,12 @@ export default function Desk({ sample }: { sample: boolean }) {
                   <div key={i} className="event">
                     <b>
                       {labels[e.kind]} {e.format?.toUpperCase()}{' '}
-                      {e.returned !== undefined && d.batch!.entries[e.returned].source.name}
+                      {e.returned !== undefined &&
+                        (d.batch!.entries[e.returned].reading.number.v ??
+                          d.batch!.entries[e.returned].source.name)}
                     </b>
                     <p>
-                      {e.by} · {new Date(e.at).toLocaleString('en-IN')}
+                      {e.by} · {stamp(e.at)}
                     </p>
                     {e.policy && (
                       <small>
@@ -722,7 +752,10 @@ export default function Desk({ sample }: { sample: boolean }) {
           )}
           {panel === 'Confirm approval' && (
             <>
-              <p>Check each payee and amount. Approval is final for this run.</p>
+              <p>
+                Check each payee and amount. The payment date starts at today in India. It is separate
+                from the bill’s due date. Approval is final for this run.
+              </p>
               <div className="confirmList">
                 {ids.map((i) => {
                   const r = d.rows[i]
@@ -731,7 +764,8 @@ export default function Desk({ sample }: { sample: boolean }) {
                       <span>
                         {r.invoice!.vendor}
                         <small>
-                          {r.invoice!.number} · •••• {r.invoice!.account.slice(-4)}
+                          {r.invoice!.number} · Due {r.invoice!.due} · ••••{' '}
+                          {r.invoice!.account.slice(-4)}
                         </small>
                       </span>
                       <b>{inr(r.allowed!)}</b>

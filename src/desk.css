@@ -752,3 +752,93 @@ form input:disabled {
 .deskTop .row {
   min-height: 0;
 }
+.tabs {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.tabs button {
+  white-space: nowrap;
+}
+.flagRow,
+.event.between,
+.exports,
+.reportButtons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.flagRow > div:first-child {
+  flex: 1 1 320px;
+}
+.filtersLog input,
+.filtersLog select {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+  max-width: 100%;
+}
+.filtersLog input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.previewReport {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 32vh;
+  overflow: auto;
+  background: #f0f5fe;
+  color: #163564;
+  padding: 16px;
+  border-radius: 13px;
+  font:
+    14px/1.6 DM,
+    Arial,
+    sans-serif;
+}
+.reportButtons .secondary {
+  gap: 5px;
+  padding: 10px 15px;
+}
+@media (max-width: 650px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .tabs button {
+    border-radius: 8px;
+    background: white;
+    border: 1px solid var(--border);
+    padding: 9px 2px;
+    font-size: 12px;
+  }
+  .tabs .active {
+    background: #174fac;
+    color: white;
+  }
+  .tabs span {
+    display: none;
+  }
+  .title,
+  .runSwitch,
+  .import .between {
+    flex-wrap: wrap;
+  }
+  .filtersLog > * {
+    width: 100%;
+    flex: auto;
+  }
+  .desk .title h1 {
+    font-size: 26px;
+  }
+  .title {
+    margin-top: 18px;
+  }
+  .reportButtons {
+    gap: 8px;
+  }
+}
