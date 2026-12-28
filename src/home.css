@@ -208,31 +208,38 @@
   color: #a44914;
 }
 .tourArt {
-  background: url(/meadow.webp) 50% 74% / cover;
-  height: 190px;
+  position: relative;
+  aspect-ratio: 16/9;
+  overflow: hidden;
   border-radius: 16px;
-  display: flex;
-  align-items: center;
-  padding: 4%;
-  margin-bottom: 22px;
+  background: #d8eaff;
 }
 .tourArt div {
-  border-radius: 16px;
-  background: #fffffff0;
-  padding: 16px;
-  display: grid;
+  position: absolute;
+  inset: -2px;
+  background: url(/tour.webp) no-repeat;
+  background-size: 200% 200%;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.tourArt .shown {
+  opacity: 1;
+}
+.tourStat {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  box-shadow: 0 8px 30px #164e952b;
-  animation: appear 0.45s ease;
-}
-.tourArt svg {
+  flex-wrap: wrap;
   color: var(--blue);
+  font-size: 13px;
+  margin: 16px 0 12px;
 }
-.tourArt span {
-  font-size: 12px;
+.tourStat span {
+  margin-left: auto;
   color: var(--muted);
 }
 .tourControls {
+  gap: 3px;
   width: 100%;
   margin-top: 10px;
 }
@@ -240,13 +247,16 @@
   margin-left: auto;
 }
 .dot {
-  width: 10px;
-  height: 10px;
+  width: 20px;
+  height: 26px;
   background: #d5e0f3;
+  border: 5px solid transparent;
+  border-block-width: 8px;
+  background-clip: content-box;
   border-radius: 50%;
 }
 .dot.on {
-  background: var(--blue);
+  background-color: var(--blue);
 }
 @keyframes appear {
   from {
@@ -462,4 +472,29 @@
   .home header {
     gap: 5px;
   }
+}
+@media (max-width: 390px) {
+  .tourControls .primary {
+    padding: 10px 12px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .tourControls .dot {
+    width: 17px;
+    border-inline-width: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero,
+  .guideBody,
+  .desk .content,
+  dialog[open] {
+    animation: appear 0.26s ease-out;
+  }
+}
+.home {
+  background: linear-gradient(170deg, #104dbd, #2879ec 58%, #6ba9ff);
+}
+.scene > img {
+  mask-image: linear-gradient(transparent, #000 23%);
 }

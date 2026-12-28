@@ -225,3 +225,11 @@ details[open] p {
     animation: none !important;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.home) {
+    scroll-behavior: smooth;
+  }
+}
+html {
+  scrollbar-gutter: stable;
+}

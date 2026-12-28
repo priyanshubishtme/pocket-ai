@@ -50,7 +50,9 @@ const tour = [
 ] as const
 function Tour({ close }: { close: () => void }) {
   const [step, set] = useState(0)
-  const [playing, play] = useState(true)
+  const [playing, play] = useState(
+    () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  )
   useEffect(() => {
     if (!playing) return
     const timer = setTimeout(() => {
@@ -62,12 +64,19 @@ function Tour({ close }: { close: () => void }) {
   const [Icon, title, description, primary, secondary] = tour[step]
   return (
     <>
-      <div className="tourArt">
-        <div key={step}>
-          <Icon size={30} />
-          <b>{primary}</b>
-          <span>{secondary}</span>
-        </div>
+      <div className="tourArt" role="img" aria-label={title}>
+        {tour.map(([, label], i) => (
+          <div
+            key={label}
+            className={step === i ? 'shown' : ''}
+            style={{ backgroundPosition: (i % 2 ? '100%' : '0%') + ' ' + (i > 1 ? '100%' : '0%') }}
+          />
+        ))}
+      </div>
+      <div className="tourStat" aria-live="polite">
+        <Icon size={18} />
+        <b>{primary}</b>
+        <span>{secondary}</span>
       </div>
       <h3>{title}</h3>
       <p>{description}</p>
@@ -85,6 +94,7 @@ function Tour({ close }: { close: () => void }) {
         {tour.map((t, i) => (
           <button
             key={t[1]}
+            aria-pressed={i === step}
             className={'dot ' + (i === step ? 'on' : '')}
             aria-label={'Step ' + (i + 1)}
             onClick={() => {
@@ -94,7 +104,13 @@ function Tour({ close }: { close: () => void }) {
           />
         ))}
         {step < 3 ? (
-          <button className="primary" onClick={() => set(step + 1)}>
+          <button
+            className="primary"
+            onClick={() => {
+              play(false)
+              set(step + 1)
+            }}
+          >
             Next <ArrowRight />
           </button>
         ) : (

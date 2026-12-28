@@ -1,4 +1,4 @@
-import { useEffect, useState, lazy, Suspense } from 'react'
+import { useLayoutEffect, useEffect, useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import Home from './Home'
 import { Guide } from './Guide'
@@ -13,13 +13,13 @@ function App() {
     document.title = page ? page.title + ' · Vouch' : 'Vouch — Supplier invoice review'
     if (page) document.querySelector<HTMLElement>('.guideBody h1')?.focus({ preventScroll: true })
   }, [page])
-  useEffect(() => {
+  useLayoutEffect(() => {
     const section =
       route === '#features' || route === '#faq' ? document.getElementById(route.slice(1)) : null
     if (section) {
-      section.scrollIntoView()
+      section.scrollIntoView({ behavior: 'auto' })
       section.focus({ preventScroll: true })
-    } else window.scrollTo(0, 0)
+    } else window.scrollTo({ top: 0, behavior: route === '#home' ? 'auto' : 'instant' })
   }, [route])
   useEffect(() => {
     const listen = () => set(location.hash)
@@ -30,7 +30,7 @@ function App() {
   if (route === '#demo' || route === '#desk')
     return (
       <Suspense fallback={<p role="status">Opening desk…</p>}>
-        <Desk sample={route === '#demo'} />
+        <Desk key={route} sample={route === '#demo'} />
       </Suspense>
     )
   return <Home />
