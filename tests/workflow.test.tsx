@@ -66,10 +66,11 @@ it.runIf(process.env.VOUCH_LIVE_TEST === 'true')(
 it('explains the checks, offers a tour and links to the demo', async () => {
   const user = userEvent.setup()
   render(<Home />)
-  expect(screen.getByRole('link', { name: 'Try sample run' }).getAttribute('href')).toBe('#demo')
+  const sampleLinks = screen.getAllByRole('link', { name: 'Try sample run' })
+  expect(sampleLinks.map((link) => link.getAttribute('href'))).toEqual(['#demo', '#demo'])
   await user.click(btn(/Watch tour/))
   await user.click(btn(/Next/))
-  expect(screen.getByText(/44 billed/)).toBeTruthy()
+  expect(screen.getByText('44 billed · 40 ordered')).toBeTruthy()
   await user.click(btn(/Close/))
   await user.click(btn(/Verification/))
   expect(screen.getByText('GST split')).toBeTruthy()

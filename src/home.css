@@ -53,6 +53,7 @@
   gap: 3vw;
   margin-left: 7vw;
 }
+.home nav a:hover,
 .home nav button:hover,
 .enter:hover,
 .watch:hover {
@@ -65,6 +66,12 @@
 }
 .mobile {
   display: none;
+}
+.guideMenu {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0;
+  font-weight: 600;
 }
 .hero {
   position: absolute;
