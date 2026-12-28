@@ -35,6 +35,7 @@ export function Footer({ current }: { current?: Page }) {
           <a href="#desk">
             Open desk <ArrowUpRight size={14} />
           </a>
+          <a href="#reader">Free bill reader</a>
           <a href="#demo">Try sample run</a>
           <a href="#features">Features</a>
           <GuideLink guide={guides[2]} current={current} />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Files, FileText, ScanLine, Sheet, X, Plus } from 'lucide-react'
+import LocalResults from './LocalResults'
 import './billUpload.css'
 
 const records = ['orders.csv', 'suppliers.csv', 'debits.csv']
@@ -37,15 +38,17 @@ function Selected({ file, remove, disabled }: { file: File; remove: () => void; 
 
 export default function BillUpload({
   connected,
-  busy,
+  busy: externalBusy,
   submit,
   children,
 }: {
   connected: boolean
   busy: boolean
-  submit: (files?: File[]) => void
-  children: ReactNode
+  submit?: (files?: File[]) => void
+  children?: ReactNode
 }) {
+  const [reading, lock] = useState(false)
+  const busy = externalBusy || reading
   const [sheet, mode] = useState(false)
   const [files, set] = useState<File[]>([])
   const [error, fail] = useState('')
@@ -58,10 +61,15 @@ export default function BillUpload({
     if (
       next.some(
         (f) =>
-          !f.size || (!/\.(pdf|jpe?g|png)$/i.test(f.name) && !records.includes(f.name.toLowerCase())),
+          !f.size ||
+          (!/\.(pdf|jpe?g|png)$/i.test(f.name) &&
+            (!connected || !records.includes(f.name.toLowerCase()))),
       )
     ) {
-      fail('Choose a non-empty PDF, JPG or PNG. Use the Spreadsheets tab for invoices.csv.')
+      fail(
+        'Choose a non-empty PDF, JPG or PNG.' +
+          (children ? ' Use the Spreadsheets tab for invoices.csv.' : ''),
+      )
       return
     }
     if (next.length > 64 || next.reduce((sum, f) => sum + f.size, 0) > 20 * 1024 * 1024) {
@@ -80,14 +88,16 @@ export default function BillUpload({
   const incomplete = missing.length > 0 && missing.length < 3
   return (
     <div className="billUpload">
-      <div className="billModes" role="group" aria-label="Upload type">
-        <button disabled={busy} aria-pressed={!sheet} onClick={() => mode(false)}>
-          <Files size={17} /> PDF or photo
-        </button>
-        <button disabled={busy} aria-pressed={sheet} onClick={() => mode(true)}>
-          <Sheet size={17} /> Spreadsheets
-        </button>
-      </div>
+      {children && (
+        <div className="billModes" role="group" aria-label="Upload type">
+          <button disabled={busy} aria-pressed={!sheet} onClick={() => mode(false)}>
+            <Files size={17} /> PDF or photo
+          </button>
+          <button disabled={busy} aria-pressed={sheet} onClick={() => mode(true)}>
+            <Sheet size={17} /> Spreadsheets
+          </button>
+        </div>
+      )}
       {sheet ? (
         children
       ) : (
@@ -173,7 +183,7 @@ export default function BillUpload({
               {error}
             </div>
           )}
-          {connected ? (
+          {connected && submit ? (
             <>
               <p className="dateHint">
                 {incomplete
@@ -194,17 +204,15 @@ export default function BillUpload({
               </button>
             </>
           ) : (
-            <div className="previewMode" role="status">
-              <b>Preview only · AI setup pending</b>
-              <p>
-                Your files stay on this device. Try a sample PDF with the built-in reader, or use
-                spreadsheets to check your own data.
-              </p>
-              <button className="primary" disabled={busy} onClick={() => submit()}>
-                <FileText />
-                Try a sample PDF
-              </button>
-            </div>
+            <>
+              <LocalResults files={files} disabled={busy} lock={lock} />
+              {submit && files.length === 0 && (
+                <button className="link row after" disabled={busy} onClick={() => submit()}>
+                  <FileText size={16} />
+                  Try a sample PDF
+                </button>
+              )}
+            </>
           )}
         </>
       )}

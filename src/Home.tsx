@@ -127,6 +127,9 @@ export default function Home() {
   const close = () => open('')
   const links = (
     <>
+      <a href="#reader" onClick={close}>
+        Read a bill
+      </a>
       <a href="#features" onClick={close}>
         Features
       </a>

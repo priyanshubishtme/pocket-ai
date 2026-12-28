@@ -5,15 +5,21 @@ import { Guide } from './Guide'
 import { guides } from './guides'
 import './base.css'
 import './home.css'
+const Reader = lazy(() => import('./Reader'))
 const Account = lazy(() => import('./Account'))
 const Desk = lazy(() => import('./Desk'))
 function App() {
   const [route, set] = useState(location.hash)
   const page = guides.find((g) => route === '#' + g.slug)
   useEffect(() => {
-    document.title = page ? page.title + ' · Vouch' : 'Vouch — Supplier invoice review'
+    document.title =
+      route === '#reader'
+        ? 'Free bill reader · Vouch'
+        : page
+          ? page.title + ' · Vouch'
+          : 'Vouch — Supplier invoice review'
     if (page) document.querySelector<HTMLElement>('.guideBody h1')?.focus({ preventScroll: true })
-  }, [page])
+  }, [page, route])
   useLayoutEffect(() => {
     const section =
       route === '#features' || route === '#faq' ? document.getElementById(route.slice(1)) : null
@@ -27,6 +33,12 @@ function App() {
     window.addEventListener('hashchange', listen)
     return () => window.removeEventListener('hashchange', listen)
   }, [])
+  if (route === '#reader')
+    return (
+      <Suspense fallback={<p role="status">Opening reader…</p>}>
+        <Reader />
+      </Suspense>
+    )
   if (route === '#signup' || route === '#signin')
     return (
       <Suspense fallback={<p role="status">Opening account…</p>}>

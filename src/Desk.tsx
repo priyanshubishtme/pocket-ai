@@ -218,6 +218,11 @@ export default function Desk({ sample }: { sample: boolean }) {
           Load sample run <ArrowRight />
         </button>
       )}
+      {(d.demo || (!d.member && !d.connected)) && (
+        <a href="#reader" className="link row sampleDownload">
+          Read your own PDF or photo for free
+        </a>
+      )}
       <a
         className="link row sampleDownload"
         href={d.member ? '/spreadsheets.zip' : '/sample.zip'}

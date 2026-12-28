@@ -57,14 +57,6 @@
 .billFile button {
   margin-left: auto;
 }
-.billUpload .previewMode {
-  padding: 16px;
-  border-radius: 14px;
-  background: #f1f6ff;
-  margin-top: 16px;
-  font-size: 14px;
-}
-.previewMode p,
 .billUpload p {
   line-height: 1.55;
   margin: 8px 0 14px;
@@ -124,4 +116,96 @@
 }
 .readFields summary {
   color: var(--blue);
+}
+.localResults {
+  background: #f2f7ff;
+  border-radius: 14px;
+  padding: 17px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.localResults p:first-child {
+  color: #155848;
+  margin-top: 0;
+}
+.localResults p svg {
+  margin-right: 4px;
+}
+.localResults .primary {
+  width: 100%;
+}
+.readHeading {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 20px;
+}
+.localBill {
+  border: 0;
+  padding: 0 0 12px;
+}
+.localBill summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+.localBill summary::after {
+  content: '+';
+  margin-left: auto;
+}
+.localBill[open] > summary::after,
+.localBill details[open] > summary::after {
+  content: '−';
+}
+.localBill summary small {
+  color: var(--muted);
+  font-weight: 500;
+  flex: none;
+}
+.localBill pre {
+  white-space: pre-wrap;
+  font-size: 13px;
+  max-height: 320px;
+  overflow: auto;
+}
+.localFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.localFields label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.localFields label:first-child {
+  grid-column: 1/-1;
+}
+.localFields input {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 8px;
+  background: white;
+  color: var(--ink);
+  font:
+    400 15px DM,
+    Arial,
+    sans-serif;
+  margin-top: 4px;
+}
+.localFields input:placeholder-shown {
+  border-color: #e7b37a;
+}
+@media (max-width: 460px) {
+  .localResults {
+    padding: 14px;
+  }
+  .localFields {
+    grid-template-columns: 1fr;
+  }
+  .localFields input {
+    font-size: 16px;
+  }
+  .localBill summary {
+    flex-wrap: wrap;
+  }
 }
