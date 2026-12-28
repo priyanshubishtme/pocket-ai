@@ -43,3 +43,22 @@ it('reads the printed Vouch PDF field format', () => {
     total: '5192',
   })
 })
+it('reads dates beside another field and prefers the final total over an earlier total', () => {
+  expect(
+    billFields(`Invoice No: GH-110 Invoice Date: 11/12/2026 Due Date: 24/12/2026
+Total 700
+GST 18% 126
+Grand Total: ₹826.00`),
+  ).toMatchObject({
+    number: 'GH-110',
+    date: '11/12/2026',
+    due: '24/12/2026',
+    total: '826.00',
+    tax: '126',
+  })
+})
+it('keeps a single item amount separate from tax and does not guess a multi-item subtotal', () => {
+  const bill = '02 ITEMS / INR\nAMOUNT | 109120\n03 TAX / INR\nAMOUNT | 19641.6'
+  expect(billFields(bill).subtotal).toBe('109120')
+  expect(billFields(bill.replace('03 TAX', 'AMOUNT | 2000\n03 TAX')).subtotal).toBe('')
+})

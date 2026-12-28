@@ -23,6 +23,12 @@ export function billFields(raw: string): BillFields {
   const lines = raw
     .split(/\r?\n/)
     .map((l) => l.replace(/\s+/g, ' ').trim())
+    // Invoice software often places two labelled fields on one row.
+    .flatMap((line) =>
+      line.split(
+        /(?<=[\d./-])\s+(?=(?:invoice date|bill date|due date|date|gstin(?:\/uin)?|invoice no\.?|bill no\.?|p\.?o\.? no\.?|grand total|sgst|cgst)\s*[:|#])/i,
+      ),
+    )
     .filter(Boolean)
   function value(label: string, parse: (v: string) => string = (v) => v) {
     const pattern = new RegExp('^(?:' + label + ')(?:\\s*[:|#=–-]\\s*|\\s+|$)(.*)$', 'i')
@@ -56,9 +62,11 @@ export function billFields(raw: string): BillFields {
     )
   const total =
     value(
-      'grand total|total payable|invoice (?:amount|total|value)|net (?:payable|amount|total)|amount payable|bill total|total amount(?: payable)?|total',
+      'grand total|total payable|invoice (?:amount|total|value)|net (?:payable|amount|total)|amount payable|bill total|total amount(?: payable)?',
       money,
-    ) || value('amount due|balance due|payable', money)
+    ) ||
+    value('total', money) ||
+    value('amount due|balance due|payable', money)
   const tax = value('total (?:gst|tax)|gst amount|tax|gst|igst|vat|sales tax', (v) =>
     money(v.replace(/^@?\s*\d+(?:\.\d+)?%\s*[:|]?\s*/, '')),
   )
@@ -74,6 +82,9 @@ export function billFields(raw: string): BillFields {
             '',
         )
       : '')
+  // An item amount is only a subtotal when this section lists exactly one amount.
+  const itemSection = raw.match(/\bitems\s*\/\s*INR\b([\s\S]*?)\btax\s*\/\s*INR\b/i)?.[1]
+  const itemAmounts = [...(itemSection ?? '').matchAll(/^\s*amount\s*[|:]\s*([\d,.]+)\s*$/gim)]
   return {
     supplier: supplier || heading || '',
     number:
@@ -86,7 +97,9 @@ export function billFields(raw: string): BillFields {
       (v) => v.match(/^[0-9]{2}[a-z0-9]{13}\b/i)?.[0].toUpperCase() ?? '',
     ),
     po: value('(?:purchase order|p\\.?o\\.?)(?:\\s*' + identifier + ')?', id),
-    subtotal: value('sub[ -]?total|taxable (?:amount|value)|total before tax', money),
+    subtotal:
+      value('sub[ -]?total|taxable (?:amount|value)|total before tax', money) ||
+      (itemAmounts.length === 1 ? money(itemAmounts[0][1]) : ''),
     tax: taxAmount,
     total,
   }
