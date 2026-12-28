@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, ScanLine, ShieldCheck } from 'lucide-react'
-import { billFields, labels, type BillFields } from './billFields'
+import { labels, type BillFields } from './billFields'
 import { readDocument } from './localReader'
 
-type Result = { file: File; fields: BillFields; text: string; note: string }
+import SaveReview, { type ReviewedFile as Result, type ReviewContext } from './SaveReview'
+import { ReviewEditor } from './ReviewEditor'
+import { reviewFields } from './reviewFields'
 const keys = Object.keys(labels) as (keyof BillFields)[]
 function download(results: Result[]) {
   const csv = (values: string[]) =>
@@ -23,12 +25,18 @@ export default function LocalResults({
   files,
   disabled,
   lock,
-}: {
+  desk,
+  onSaved,
+  initial,
+  initialRecords,
+}: ReviewContext & {
+  initial?: Result[]
+  initialRecords?: File[]
   files: File[]
   disabled: boolean
   lock: (busy: boolean) => void
 }) {
-  const [results, save] = useState<Result[]>([])
+  const [results, save] = useState<Result[]>(initial ?? [])
   const [status, progress] = useState('')
   const [errors, fail] = useState<string[]>([])
   const active = useRef<AbortController | null>(null)
@@ -57,7 +65,7 @@ export default function LocalResults({
           if (signal.aborted) break
           const note =
             (scanned ? 'Scanned text' : 'PDF text') + ' · ' + pages + (pages === 1 ? ' page' : ' pages')
-          save((prev) => [...prev, { file, text, fields: billFields(text), note }])
+          save((prev) => [...prev, { file, text, fields: reviewFields(text), note }])
         } catch (err) {
           if (signal.aborted) break
           const message =
@@ -84,13 +92,17 @@ export default function LocalResults({
   }
   return (
     <div className="localResults" ref={area}>
-      <p>
-        <ShieldCheck size={17} /> <b>Free on this device</b>
-      </p>
-      <p>
-        Use clear, printed English bills, up to 12 pages per PDF. Your files stay in this browser. The
-        first scan may take a minute.
-      </p>
+      {!initial && (
+        <>
+          <p>
+            <ShieldCheck size={17} /> <b>Free on this device</b>
+          </p>
+          <p>
+            Use clear, printed English bills, up to 12 pages per PDF. Files stay in this browser until
+            you choose to save. The first scan may take a minute.
+          </p>
+        </>
+      )}
       {status ? (
         <div className="between">
           <span role="status">{status}</span>
@@ -124,8 +136,8 @@ export default function LocalResults({
           <div className="readHeading">
             <h2>Check the details</h2>
             <p>
-              Compare with the original and correct any mistakes. Download your summary before switching
-              tabs or leaving. These results stay out of payment runs.
+              Compare each bill with the original. Correct any mistakes, then save for later or add
+              records for payment checks.
             </p>
           </div>
           {results.map((r, i) => (
@@ -134,33 +146,35 @@ export default function LocalResults({
                 {r.file.name}
                 <small>{r.note}</small>
               </summary>
-              <div className="localFields">
-                {keys.map((k) => (
-                  <label key={k}>
-                    {labels[k]}
-                    <input
-                      autoComplete="off"
-                      placeholder="Check original"
-                      value={r.fields[k]}
-                      onChange={(e) => {
-                        const v = e.target.value
-                        save((prev) =>
-                          prev.map((row, n) =>
-                            n === i ? { ...row, fields: { ...row.fields, [k]: v } } : row,
-                          ),
-                        )
-                      }}
-                    />
-                  </label>
-                ))}
-              </div>
-              <details>
-                <summary>Full text and line items</summary>
-                <pre>{r.text}</pre>
-              </details>
+              <ReviewEditor
+                fields={r.fields}
+                change={(fields) =>
+                  save((prev) => prev.map((row, n) => (n === i ? { ...row, fields } : row)))
+                }
+              />
+              {r.text && (
+                <details>
+                  <summary>Full text and line items</summary>
+                  <pre>{r.text}</pre>
+                </details>
+              )}
             </details>
           ))}
-          <button className="primary" disabled={!!status} onClick={() => download(results)}>
+          {!unread.length && !status && (
+            <SaveReview
+              results={results}
+              lock={lock}
+              disabled={disabled}
+              desk={desk}
+              onSaved={onSaved}
+              initialRecords={initialRecords}
+            />
+          )}
+          <button
+            className="secondary summaryDownload"
+            disabled={!!status}
+            onClick={() => download(results)}
+          >
             <Download /> Download summary CSV
           </button>
         </>

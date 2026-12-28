@@ -16,7 +16,10 @@ import {
   ChevronLeft,
 } from 'lucide-react'
 import { Share, Flags, History, stamp } from './Reports'
-import BillUpload from './BillUpload'
+import BillUpload, { Selected } from './BillUpload'
+import LocalResults from './LocalResults'
+import type { ReviewedFile } from './SaveReview'
+import type { Source } from '../shared/model'
 import { Brand, Modal } from './common'
 import { Badge, Invoice } from './Invoice'
 import { call, get, download, upload } from './api'
@@ -51,6 +54,7 @@ export default function Desk({ sample }: { sample: boolean }) {
   const [ids, choose] = useState<number[]>([])
   const [files, attach] = useState<File[]>([])
   const [on, schedule] = useState(date)
+  const [savedReview, resume] = useState<{ results: ReviewedFile[]; files: File[]; refs: File[] }>()
   const started = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const folder = useRef<HTMLInputElement>(null)
@@ -63,6 +67,7 @@ export default function Desk({ sample }: { sample: boolean }) {
     searchFor('')
     pick(undefined)
     attach([])
+    resume(undefined)
     open('')
     fail('')
     tell('')
@@ -70,6 +75,7 @@ export default function Desk({ sample }: { sample: boolean }) {
   async function refresh(selectedRun?: string) {
     const state = await get<State>(selectedRun ? 'desk?run=' + selectedRun : 'desk')
     setDesk(state)
+    if (state.batch?.entries[0]?.review && state.rows.every((r) => r.status === 'Pass')) filterBy('All')
     return state
   }
   async function run(task: () => Promise<unknown>) {
@@ -119,6 +125,31 @@ export default function Desk({ sample }: { sample: boolean }) {
     await call('import', { revision: state.revision, files: inputs ? await upload(inputs) : undefined })
     reset()
     await refresh()
+  }
+  async function saved() {
+    reset()
+    await refresh()
+    filterBy('All')
+    tell('Saved in History. Review the checks before approving a payment.')
+    window.scrollTo(0, 0)
+  }
+  async function reopen(state: State) {
+    async function original(source: Source) {
+      const res = await call('file/' + source.hash)
+      return new File([await res.blob()], source.name, { type: source.type })
+    }
+    const batch = state.batch!
+    const results = await Promise.all(
+      batch.entries.map(async (e) => ({
+        fields: e.review!,
+        file: await original(e.source),
+        text: '',
+        note: 'Saved review',
+      })),
+    )
+    const refs = await Promise.all(batch.references.map(original))
+    resume({ results, files: results.map((r) => r.file), refs })
+    open('Continue review')
   }
   async function submit(action: Action) {
     await call('action', { revision: d!.revision, run: d!.run, action })
@@ -306,6 +337,8 @@ export default function Desk({ sample }: { sample: boolean }) {
   )
   const importing = d.member ? (
     <BillUpload
+      desk={d}
+      onSaved={saved}
       connected={d.connected}
       busy={busy}
       submit={(selected) =>
@@ -490,6 +523,21 @@ export default function Desk({ sample }: { sample: boolean }) {
             )}
             {tab === 0 && (
               <>
+                {d.member && d.batch.entries[0]?.review && (
+                  <div className="reviewResume between">
+                    <div>
+                      <b>{d.batch.extractionOnly ? 'Saved on hold' : 'Reviewed with the free reader'}</b>
+                      <p>
+                        {d.batch.extractionOnly
+                          ? 'Complete any missing details and add records to check this run for payment.'
+                          : 'Open your saved details and records to create a revised run.'}
+                      </p>
+                    </div>
+                    <button className="secondary" disabled={busy} onClick={() => run(() => reopen(d))}>
+                      Continue review
+                    </button>
+                  </div>
+                )}
                 <div className="summary between">
                   <div className="statusFilters" role="group" aria-label="Filter by outcome">
                     <button
@@ -692,7 +740,8 @@ export default function Desk({ sample }: { sample: boolean }) {
                 {[...d.history].reverse().map((e, i) => (
                   <div key={i} className="event">
                     <b>
-                      {labels[e.kind]} {e.format?.toUpperCase()}{' '}
+                      {e.reviewed ? 'Reviewed bills saved and checked' : labels[e.kind]}{' '}
+                      {e.format?.toUpperCase()}{' '}
                       {e.returned !== undefined &&
                         (d.batch!.entries[e.returned].reading.number.v ??
                           d.batch!.entries[e.returned].source.name)}
@@ -721,6 +770,35 @@ export default function Desk({ sample }: { sample: boolean }) {
       {panel && (
         <Modal title={panel} close={close}>
           {message}
+          {panel === 'Continue review' && savedReview && (
+            <div className="billUpload">
+              <p>Changes are saved as a new run. The previous review stays in history.</p>
+              {savedReview.files.map((file, i) => (
+                <Selected
+                  key={i}
+                  file={file}
+                  disabled={busy}
+                  remove={() => {
+                    const results = savedReview.results.filter((_, n) => n !== i)
+                    if (!results.length) {
+                      close()
+                      return
+                    }
+                    resume({ ...savedReview, results, files: results.map((r) => r.file) })
+                  }}
+                />
+              ))}
+              <LocalResults
+                desk={d}
+                onSaved={saved}
+                disabled={busy}
+                lock={setBusy}
+                files={savedReview.files}
+                initial={savedReview.results}
+                initialRecords={savedReview.refs}
+              />
+            </div>
+          )}
           {panel === 'New run' && (
             <>
               <p>

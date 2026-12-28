@@ -85,7 +85,7 @@ export function Invoice({
 }) {
   const [show, set] = useState(false)
   const batch = d.batch!
-  const { reading: r, source } = batch.entries[row.id]
+  const { reading: r, source, review } = batch.entries[row.id]
   const inv = row.invoice
   const order = batch.records.orders.filter((o) => o.po === inv?.po && o.gstin === inv.gstin)
   const same = row.duplicate !== undefined && row.duplicate >= 0 ? batch.entries[row.duplicate] : null
@@ -112,8 +112,11 @@ export function Invoice({
       {batch.extractionOnly && (
         <details className="readFields" open>
           <summary>
-            Extracted fields <ChevronDown size={16} />
+            {review ? 'Reviewed details' : 'Extracted fields'} <ChevronDown size={16} />
           </summary>
+          {review && (
+            <p>Entered or confirmed by the reviewer. Use Continue review to see unfinished fields.</p>
+          )}
           <p>Check these values against the original. Highlighted fields need a closer look.</p>
           <div className="math">
             <table>
@@ -121,11 +124,15 @@ export function Invoice({
                 <tr>
                   <th>Field</th>
                   <th>Value</th>
-                  <th>Confidence</th>
-                  <th>Source</th>
+                  {!review && (
+                    <>
+                      <th>Confidence</th>
+                      <th>Source</th>
+                    </>
+                  )}
                 </tr>
               </thead>
-              <tbody>{fields(r)}</tbody>
+              <tbody>{fields(r, !!review)}</tbody>
             </table>
           </div>
           <Original source={source} />
@@ -286,8 +293,14 @@ export function Invoice({
           ) : (
             <img className="scan" alt="Original invoice" src={'/api/file/' + source.hash} />
           )}
-          <h3>{source.type === 'text/csv' ? 'Imported values' : 'Extracted fields'}</h3>
-          {source.type !== 'text/csv' && (
+          <h3>
+            {review
+              ? 'Reviewed values'
+              : source.type === 'text/csv'
+                ? 'Imported values'
+                : 'Extracted fields'}
+          </h3>
+          {!review && source.type !== 'text/csv' && (
             <p>Each field lists confidence and its page and block on the document.</p>
           )}
           <div className="math">
@@ -296,7 +309,7 @@ export function Invoice({
                 <tr>
                   <th>Field</th>
                   <th>Value</th>
-                  {source.type !== 'text/csv' && (
+                  {!review && source.type !== 'text/csv' && (
                     <>
                       <th>Confidence</th>
                       <th>Source</th>
@@ -304,7 +317,7 @@ export function Invoice({
                   )}
                 </tr>
               </thead>
-              <tbody>{fields(r, source.type === 'text/csv')}</tbody>
+              <tbody>{fields(r, !!review || source.type === 'text/csv')}</tbody>
             </table>
           </div>
           {batch.references.length > 0 && <h3>Reference files</h3>}

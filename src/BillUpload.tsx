@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Files, FileText, ScanLine, Sheet, X, Plus } from 'lucide-react'
+import type { ReviewContext } from './SaveReview'
 import LocalResults from './LocalResults'
 import './billUpload.css'
 
 const records = ['orders.csv', 'suppliers.csv', 'debits.csv']
-function Selected({ file, remove, disabled }: { file: File; remove: () => void; disabled: boolean }) {
+export function Selected({
+  file,
+  remove,
+  disabled,
+}: {
+  file: File
+  remove: () => void
+  disabled: boolean
+}) {
   const [url, set] = useState('')
   const photo = /\.(png|jpe?g)$/i.test(file.name)
   const csv = /\.csv$/i.test(file.name)
@@ -41,7 +50,9 @@ export default function BillUpload({
   busy: externalBusy,
   submit,
   children,
-}: {
+  desk,
+  onSaved,
+}: ReviewContext & {
   connected: boolean
   busy: boolean
   submit?: (files?: File[]) => void
@@ -205,7 +216,7 @@ export default function BillUpload({
             </>
           ) : (
             <>
-              <LocalResults files={files} disabled={busy} lock={lock} />
+              <LocalResults desk={desk} onSaved={onSaved} files={files} disabled={busy} lock={lock} />
               {submit && files.length === 0 && (
                 <button className="link row after" disabled={busy} onClick={() => submit()}>
                   <FileText size={16} />

@@ -178,6 +178,7 @@
 .localFields label:first-child {
   grid-column: 1/-1;
 }
+.localFields select,
 .localFields input {
   display: block;
   width: 100%;
@@ -207,5 +208,139 @@
   }
   .localBill summary {
     flex-wrap: wrap;
+  }
+}
+.reviewRow {
+  border: 1px solid #dbe6f6;
+  background: #fff;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 10px 0;
+}
+.reviewRow .link {
+  margin-top: 10px;
+}
+.reviewRow .localFields input,
+.reviewRow .localFields select {
+  background: #f9fbff;
+  min-width: 0;
+}
+.localResults h3 {
+  font-weight: 650;
+  font-size: 17px;
+  margin-top: 18px;
+}
+.localResults .reviewHelp,
+.localResults .dateHint {
+  font-size: 13px;
+}
+.localResults .dateHint {
+  background: #fff;
+  border-left: 3px solid #67a1ed;
+}
+.reviewSave {
+  border-top: 1px solid #d3e0f1;
+  margin-top: 8px;
+  padding: 20px 0 12px;
+}
+.reviewSave .account {
+  padding: 0;
+}
+.reviewSave .account form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.reviewSave .account label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+}
+.reviewSave form input {
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+  padding: 11px;
+  background: #fff;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+.reviewSave .after {
+  margin: 12px 0;
+}
+.recordList {
+  border-radius: 12px;
+  background: white;
+  padding: 4px 12px;
+  margin: 14px 0;
+}
+.recordList > div {
+  padding: 10px 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+}
+.recordList .row {
+  gap: 6px;
+}
+.recordList > div + div {
+  border-top: 1px solid var(--border);
+}
+.confirmReview {
+  display: flex;
+  align-items: flex-start;
+  font-size: 14px;
+  gap: 10px;
+  cursor: pointer;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+.confirmReview input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--blue);
+  margin-top: 2px;
+}
+.reviewResume {
+  padding: 16px 20px;
+  gap: 14px;
+  background: #edf6ff;
+  color: #15335c;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  border-radius: 16px;
+  border: 1px solid #cfdef1;
+}
+.reviewResume p {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.reviewHistory {
+  overflow-wrap: anywhere;
+  max-width: min(540px, 70vw);
+}
+.summaryDownload {
+  width: 100%;
+}
+.localResults .primary,
+.localResults .secondary {
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+  padding: 12px 14px;
+}
+@media (max-width: 500px) {
+  .localResults .localFields {
+    grid-template-columns: 1fr;
+  }
+  .localResults .localFields input,
+  .localResults .localFields select {
+    font-size: 16px;
+  }
+  .reviewSave .primary,
+  .localResults .summaryDownload {
+    font-size: 14px;
+    padding: 11px 8px;
   }
 }

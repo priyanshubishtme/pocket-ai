@@ -274,6 +274,7 @@ export function History({ d, change }: { d: Desk; change: (id: string) => void }
             <b>
               {stamp(s.at)} · {s.run.slice(0, 8)}
             </b>
+            {s.title && <p className="reviewHistory">{s.title}</p>}
             <p>
               {i === 0 ? 'Current' : 'Archived'} ·{' '}
               {s.failed
