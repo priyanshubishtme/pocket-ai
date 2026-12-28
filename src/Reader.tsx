@@ -19,9 +19,6 @@ export default function Reader() {
           <div className="eyebrow">Free bill reader</div>
           <h1>Read a bill</h1>
           <BillUpload connected={false} busy={false} />
-          <a className="link row after" download href="/example-bill.pdf">
-            Download an example PDF
-          </a>
         </div>
       </section>
     </main>

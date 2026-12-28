@@ -55,7 +55,7 @@ export default function BillUpload({
 }: ReviewContext & {
   connected: boolean
   busy: boolean
-  submit?: (files?: File[]) => void
+  submit?: (files: File[]) => void
   children?: ReactNode
 }) {
   const [reading, lock] = useState(false)
@@ -217,8 +217,28 @@ export default function BillUpload({
           ) : (
             <>
               <LocalResults desk={desk} onSaved={onSaved} files={files} disabled={busy} lock={lock} />
-              {submit && files.length === 0 && (
-                <button className="link row after" disabled={busy} onClick={() => submit()}>
+              {files.length === 0 && (
+                <button
+                  className="link row after"
+                  disabled={busy}
+                  onClick={async () => {
+                    lock(true)
+                    fail('')
+                    try {
+                      const response = await fetch('/example-bill.pdf')
+                      if (!response.ok) throw Error()
+                      set([
+                        new File([await response.blob()], 'example-bill.pdf', {
+                          type: 'application/pdf',
+                        }),
+                      ])
+                    } catch {
+                      fail('Could not open the example. Please try again.')
+                    } finally {
+                      lock(false)
+                    }
+                  }}
+                >
                   <FileText size={16} />
                   Try a sample PDF
                 </button>

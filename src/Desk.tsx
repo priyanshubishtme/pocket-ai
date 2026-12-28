@@ -75,7 +75,11 @@ export default function Desk({ sample }: { sample: boolean }) {
   async function refresh(selectedRun?: string) {
     const state = await get<State>(selectedRun ? 'desk?run=' + selectedRun : 'desk')
     setDesk(state)
-    if (state.batch?.entries[0]?.review && state.rows.every((r) => r.status === 'Pass')) filterBy('All')
+    if (
+      state.batch?.entries[0]?.review &&
+      (selectedRun || state.rows.every((r) => r.status === 'Pass' || !outstanding(state, r)))
+    )
+      filterBy('All')
     return state
   }
   async function run(task: () => Promise<unknown>) {
@@ -341,16 +345,7 @@ export default function Desk({ sample }: { sample: boolean }) {
       onSaved={saved}
       connected={d.connected}
       busy={busy}
-      submit={(selected) =>
-        run(async () => {
-          if (selected) return start(d, selected)
-          const response = await fetch('/example-bill.pdf')
-          if (!response.ok) throw new Error('The sample PDF could not be opened.')
-          return start(d, [
-            new File([await response.blob()], 'example-bill.pdf', { type: 'application/pdf' }),
-          ])
-        })
-      }
+      submit={(selected) => run(() => start(d, selected))}
     >
       {standardImport}
     </BillUpload>
