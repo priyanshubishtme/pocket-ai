@@ -6,7 +6,7 @@
   min-height: 100vh;
   height: 100svh;
   min-block-size: max(620px, 49vw);
-  background: #2869e8;
+  background: linear-gradient(175deg, #1166ea, #2481fc 50%, #539dff);
 }
 
 .scene {
@@ -30,10 +30,7 @@
   z-index: 0;
   inset: 0;
   background:
-    linear-gradient(120deg, #07368e55, transparent 65%), linear-gradient(#0336a212, transparent 76%);
-}
-.home {
-  background: linear-gradient(175deg, #1166ea, #2481fc 50%, #539dff);
+    linear-gradient(115deg, #07368e66, transparent 57%), linear-gradient(#0336a212, transparent 76%);
 }
 .home header {
   display: flex;
@@ -75,7 +72,7 @@
 }
 .hero {
   position: absolute;
-  left: 10%;
+  left: 8%;
   top: 22%;
   text-shadow: 0 2px 9px #00367c24;
 }
@@ -85,9 +82,9 @@
   font-weight: 560;
 }
 .hero h1 {
-  font-size: 5.18vw;
+  font-size: 4.1vw;
   line-height: 1.055;
-  font-weight: 480;
+  font-weight: 530;
   letter-spacing: -0.048em;
   margin: 0.23em 0 0.37em;
 }
@@ -96,7 +93,7 @@
   color: #ffdec8;
 }
 .hero p {
-  font-size: clamp(15px, 1.34vw, 28px);
+  font-size: clamp(15px, 1.32vw, 28px);
   font-weight: 430;
   line-height: 1.57;
   color: #f4f8ff;
@@ -134,8 +131,8 @@
 
 .trail {
   position: absolute;
-  inset: 27% 3% 11% 74%;
-  height: 39%;
+  inset: 24% 3% auto 74%;
+  height: 33%;
   color: var(--ink);
 }
 .trail > svg {
@@ -266,7 +263,8 @@
     height: max(100%, 56.25vw);
   }
   .trail {
-    top: 29%;
+    top: 26%;
+    height: 31.5%;
   }
 }
 @media (max-aspect-ratio: 7/5) {
@@ -277,15 +275,26 @@
     top: 18%;
     left: 8%;
   }
-  .hero h1 {
-    font-size: 5.6vw;
+}
+@media (max-width: 1080px) {
+  .home header {
+    width: 88%;
   }
-  .trail {
-    top: 25%;
-    height: 43%;
+  .hero {
+    left: 6%;
+  }
+  .calls .primary {
+    padding: 0.9em 1.25em;
+    gap: 0.6em;
+  }
+  .calls {
+    gap: 1.6vw;
+  }
+  .watch {
+    gap: 0.5em;
   }
 }
-@media (max-aspect-ratio: 11/10), (max-width: 900px) {
+@media (max-aspect-ratio: 11/10), (max-width: 900px) and (aspect-ratio < 3/2), (max-width: 670px) {
   .home {
     min-block-size: max(780px, 107vw);
   }
@@ -309,7 +318,7 @@
     right: 5%;
   }
   .hero h1 {
-    font-size: clamp(44px, 7.7vw, 84px);
+    font-size: clamp(44px, 7.2vw, 84px);
     margin: 0.3em 0 0.4em;
   }
   .hero p {
@@ -328,17 +337,50 @@
     width: 128%;
     right: 0;
   }
-  .trail {
-    height: 43%;
-    top: 26%;
+  .float {
+    font-size: max(11px, 1.45vw);
+  }
+}
+@media (min-width: 671px) and (max-width: 900px) and (min-aspect-ratio: 3/2) {
+  .home {
+    min-block-size: 60vw;
+  }
+  .home header {
+    padding: 12px 0;
+  }
+  .home nav {
+    gap: 2vw;
+    margin-left: 4vw;
+    font-size: 13px;
+  }
+  .hero {
+    top: 19%;
+  }
+  .hero p {
+    max-width: 33vw;
+    font-size: min(1.72vw, 14px);
+  }
+  .hero .desktop {
+    display: none;
+  }
+  .calls {
+    font-size: 12px;
+  }
+  .calls .primary {
+    padding: 0.85em 1em;
   }
   .float {
-    font-size: 1.45vw;
+    font-size: 1.28vw;
+  }
+}
+@media (min-width: 671px) and (max-width: 750px) and (min-aspect-ratio: 3/2) {
+  .calls .primary svg {
+    display: none;
   }
 }
 @media (max-width: 670px) {
   .home {
-    min-block-size: max(715px, 139vw);
+    min-block-size: max(650px, 360px + 90vw, 139vw);
   }
   .home header {
     padding-top: 16px;
@@ -351,7 +393,7 @@
     top: clamp(96px, 13svh, 140px);
   }
   .hero h1 {
-    font-size: clamp(35px, 10.45vw, 60px);
+    font-size: clamp(33px, 10.2vw, 60px);
   }
   .hero p {
     font-size: clamp(15px, 3.95vw, 18px);
@@ -385,15 +427,21 @@
     mask-image: linear-gradient(transparent, #000 30%);
   }
   .trail {
-    inset: 30% 2.6% auto auto;
+    inset: 18% 3.2% auto auto;
     height: 40%;
     width: 21%;
   }
   .float {
-    font-size: clamp(9px, 2.6vw, 14px);
+    font-size: clamp(10px, min(3vw, 1.7svh), 14px);
     padding: 0.82em;
     gap: 0.6em;
-    width: 11.7em;
+    width: 11.4em;
+  }
+  .float div {
+    font-size: 0.85em;
+  }
+  .float strong {
+    font-size: 1.2em;
   }
   .order,
   .difference {

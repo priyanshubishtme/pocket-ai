@@ -154,15 +154,15 @@ export default function Home() {
           </button>
         </header>
         <div className="hero">
-          <div className="eyebrow">Supplier invoice verification</div>
+          <div className="eyebrow">Supplier invoice checks</div>
           <h1>
-            A calmer way
+            Spot overcharges{' '}
             <br />
-            to check <em>invoices.</em>
+            before you <em>pay.</em>
           </h1>
           <p>
-            Vouch checks invoices against orders and receipts,
-            <br className="desktop" /> so you only review what doesn’t add up.
+            Vouch compares each bill with your order
+            <br className="desktop" /> and flags extra items or higher prices.
           </p>
           <div className="row calls">
             <a href="#demo" className="primary">
@@ -178,8 +178,8 @@ export default function Home() {
         </div>
         <figure className="scene">
           <img
-            src="/invoice-review.webp"
-            alt="An accountant compares a supplier invoice with the order on her laptop beside the delivered parcels."
+            src="/shopkeeper.webp"
+            alt="A fruit seller checks a supplier’s invoice against her order book with a calculator at her stall."
             fetchPriority="high"
           />
           <figcaption className="trail" aria-label="Example from invoice INV-2291">
