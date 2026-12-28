@@ -47,15 +47,15 @@ export const guides: Guide[] = [
     slug: 'files',
     title: 'Files and templates',
     intro:
-      'Sign up to choose a bill, take a photo or import spreadsheets. The public demo uses fictional sample files.',
+      'Open “Read a bill” to try your own files for free. Sign up to import spreadsheets. The public demo uses fictional sample files.',
     sections: [
       [
         'PDF or photo',
-        'Choose one bill per PDF, JPG or PNG. On phones, tap “Take a photo” and keep the full bill in view. Until AI is connected, preview files locally or try the sample PDF. When connected, choose “Read bills” to review supplier details, dates, items, taxes and totals.',
+        'Choose one bill per PDF, JPG or PNG. On phones, tap “Take a photo” and keep the full bill in view. The free reader handles up to 12 pages per PDF. Choose “Read bill”, check the details against the original and download a summary CSV. It works best on printed English bills. Dates keep the format on the original.',
       ],
       [
         'Check a bill for payment',
-        'Bills uploaded alone stay on hold. To run payment checks, start a new run with the bill and use “Add records” to include orders.csv, suppliers.csv and debits.csv. Compare extracted values with the original before approving.',
+        'Free readings stay on this device. Use the four spreadsheets below for payment checks, or use a desk with server extraction enabled. On that desk, bills uploaded alone stay on hold. To run payment checks, start a new run with the bill and use “Add records” to include orders.csv, suppliers.csv and debits.csv. Compare extracted values with the original before approving.',
       ],
       [
         'Spreadsheets',
@@ -78,7 +78,7 @@ export const guides: Guide[] = [
       ],
       [
         'Before you upload',
-        'Use UTF-8 CSVs, plain INR amounts and one common GST rate across the invoice. Keep the batch within 64 files and 20 MB uncompressed, with at most 10,000 rows per CSV. Reading your own PDFs or photos requires a configured AI provider. Spreadsheets work without one.',
+        'Use UTF-8 CSVs, plain INR amounts and one common GST rate across the invoice. Keep the batch within 64 files and 20 MB uncompressed, with at most 10,000 rows per CSV. The free reader and spreadsheet imports work without a provider.',
       ],
     ],
   },
@@ -153,6 +153,10 @@ export const guides: Guide[] = [
       'Understand what the sample desk stores, how private documents are processed and who can see your files.',
     sections: [
       [
+        'Using the free bill reader',
+        'Your browser reads files locally when you see “Free on this device”. Vouch does not receive those bills or save your edits to your account. Download your summary before leaving the reader.',
+      ],
+      [
         'Using the public demo',
         'Use only the supplied fictional records. The demo reads text from the sample PDFs on the server without calling an AI provider. A session cookie connects your browser to its sample run.',
       ],
@@ -165,7 +169,7 @@ export const guides: Guide[] = [
         'Reviewers assigned to the same desk share its runs and records. Keep your access key private and sign out on shared devices. Check with your administrator before uploading supplier or bank information.',
       ],
       [
-        'Where files go',
+        'Files submitted for a payment run',
         'Vouch stores original documents, extracted fields and reference records. When you submit a new bill for AI extraction, the configured AI provider receives the invoice file to extract fields. The three CSVs stay in the application. Vouch can reuse a saved reading for identical files.',
       ],
       [

@@ -102,7 +102,7 @@ const questions = [
   ],
   [
     'Can I use a photo of a bill?',
-    'Yes. Sign up, choose “PDF or photo” and take a picture or select a JPG, PNG or PDF. If AI is pending, you can preview your file or try the sample PDF. With AI connected, you can read bills without spreadsheets. Payment checks need your order, supplier and bank records.',
+    'Yes. Choose “Read a bill” to try a PDF, JPG or PNG for free, even without an account. Your browser reads clear, printed English bills. Check the details and download a summary CSV. Payment checks are separate and require your order, supplier and bank records.',
   ],
   [
     'What if my supplier charged me too much?',
