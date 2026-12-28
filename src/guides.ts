@@ -51,11 +51,11 @@ export const guides: Guide[] = [
     sections: [
       [
         'PDF or photo',
-        'Choose one bill per PDF, JPG or PNG. On phones, tap “Take a photo” and keep the full bill in view. The free reader handles up to 12 pages per PDF. Choose “Read bill”, check the details against the original and download a summary CSV. It works best on printed English bills. Dates keep the format on the original.',
+        'Choose one bill per PDF, JPG or PNG. On phones, tap “Take a photo” and keep the full bill in view. The free reader handles up to 12 pages per PDF. Choose “Read bill”, check the details against the original and download a summary CSV. It works best on printed English bills. Confirm dates as YYYY-MM-DD or DD/MM/YYYY. Vouch treats the first number in 05/06/2026 as the day and saves 5 June.',
       ],
       [
         'Check a bill for payment',
-        'Free readings stay on this device. Use the four spreadsheets below for payment checks, or use a desk with server extraction enabled. On that desk, bills uploaded alone stay on hold. To run payment checks, start a new run with the bill and use “Add records” to include orders.csv, suppliers.csv and debits.csv. Compare extracted values with the original before approving.',
+        'Check each item, GST line, total and bank detail. Sign in, then choose “Save to history” to keep bills on hold. To run every check, add orders.csv, suppliers.csv and debits.csv together and choose “Run all checks”. You can also open a saved run in History and select “Continue review”. This creates a new run and preserves the original.',
       ],
       [
         'Spreadsheets',
@@ -154,7 +154,7 @@ export const guides: Guide[] = [
     sections: [
       [
         'Using the free bill reader',
-        'Your browser reads files locally when you see “Free on this device”. Vouch does not receive those bills or save your edits to your account. Download your summary before leaving the reader.',
+        'Your browser reads files locally when you see “Free on this device”. Downloading the summary keeps files local. “Save to history” and “Run all checks” send the originals, reviewed values and selected records to your Vouch account. They stay available after sign-out. The free reader never sends your bills to an AI provider.',
       ],
       [
         'Using the public demo',

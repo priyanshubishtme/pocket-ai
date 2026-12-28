@@ -102,7 +102,7 @@ const questions = [
   ],
   [
     'Can I use a photo of a bill?',
-    'Yes. Choose “Read a bill” to try a PDF, JPG or PNG for free, even without an account. Your browser reads clear, printed English bills. Check the details and download a summary CSV. Payment checks are separate and require your order, supplier and bank records.',
+    'Yes. Choose “Read a bill” to try a PDF, JPG or PNG for free, even without an account. Your browser reads clear, printed English bills. Download a summary or sign in to save the reviewed bill. Add order, supplier and bank records to run all payment checks for free.',
   ],
   [
     'What if my supplier charged me too much?',
