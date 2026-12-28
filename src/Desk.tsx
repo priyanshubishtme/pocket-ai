@@ -205,19 +205,29 @@ export default function Desk({ sample }: { sample: boolean }) {
   const importing = (
     <div className="import">
       <p>
-        {d.demo
-          ? 'Use the 30 sample invoices to try the complete workflow. All suppliers and accounts are fictional.'
-          : 'Upload invoices with orders.csv, suppliers.csv and debits.csv. Invoice files go to the configured extraction provider.'}
+        {d.member
+          ? 'Upload invoices.csv, orders.csv, suppliers.csv and debits.csv together or in one ZIP. Each invoice row supports one item and one IGST line. Use fictional records during this pilot.'
+          : d.demo
+            ? 'Use the 30 sample invoices to try the complete workflow. All suppliers and accounts are fictional.'
+            : 'Upload invoices with orders.csv, suppliers.csv and debits.csv. Invoice files go to the configured extraction provider.'}
       </p>
       {d.demo && (
         <button className="primary" disabled={busy} onClick={() => run(() => start(d))}>
           Load sample run <ArrowRight />
         </button>
       )}
-      <a className="link row sampleDownload" href="/sample.zip" download>
-        <Download size={16} /> Download sample ZIP
+      <a
+        className="link row sampleDownload"
+        href={d.member ? '/spreadsheets.zip' : '/sample.zip'}
+        download
+      >
+        <Download size={16} /> {d.member ? 'Download four CSV examples' : 'Download sample ZIP'}
       </a>
-      {!d.demo && !d.connected ? (
+      <p className="dateHint">
+        Use YYYY-MM-DD, for example 2026-12-08 for 8 December. Bill and due dates come from the invoice.
+        The debit date comes from your bank file. Choose the payment date when you approve.
+      </p>
+      {!d.demo && !d.member && !d.connected ? (
         <div className="alert">Connect an extraction model before uploading private invoices.</div>
       ) : (
         <>
@@ -226,7 +236,7 @@ export default function Desk({ sample }: { sample: boolean }) {
             type="file"
             multiple
             hidden
-            accept=".zip,.pdf,.jpg,.jpeg,.png,.csv"
+            accept={d.member ? '.csv,.zip' : '.zip,.pdf,.jpg,.jpeg,.png,.csv'}
             onChange={(e) => {
               attach(Array.from(e.target.files ?? []))
               e.target.value = ''
@@ -268,7 +278,9 @@ export default function Desk({ sample }: { sample: boolean }) {
                     .slice(0, 3)
                     .map((f) => f.name)
                     .join(', ') + (files.length > 3 ? ' and ' + (files.length - 3) + ' more' : '')
-                : 'PDF, JPG, PNG and CSV, or one ZIP · 20 MB total'}
+                : d.member
+                  ? '4 CSV files or a ZIP · 2 MB total'
+                  : 'PDF, JPG, PNG and CSV, or one ZIP · 20 MB total'}
             </small>
           </button>
           <div className="between">
@@ -297,13 +309,20 @@ export default function Desk({ sample }: { sample: boolean }) {
         <div className="wrap between">
           <div className="row">
             <Brand />
-            <span className="demoLabel">{d.demo ? 'Sample desk' : 'Private desk'}</span>
+            <span className="demoLabel">
+              {d.demo ? 'Sample desk' : d.member ? 'My desk' : 'Private desk'}
+            </span>
           </div>
           <div className="row">
             <span className="reviewer">{d.by}</span>
+            {d.demo && (
+              <a className="link" href="#signin">
+                Sign in
+              </a>
+            )}
             {available && d.demo && (
               <button className="link" onClick={() => open('Private desk')}>
-                Sign in
+                Reviewer key
               </button>
             )}
             {!d.demo && (
@@ -380,7 +399,7 @@ export default function Desk({ sample }: { sample: boolean }) {
             <div className="banner" />
             <div className="welcomeBody">
               <div className="eyebrow">Invoice review</div>
-              <h1>Start a payment run</h1>
+              <h1>{d.member ? 'Upload your bills' : 'Start a payment run'}</h1>
               {d.error && <div className="alert">{d.error}</div>}
               {!archived && importing}
             </div>

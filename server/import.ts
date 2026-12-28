@@ -9,6 +9,7 @@ import {
   type Source,
   type Batch,
 } from '../shared/model'
+import { readBills } from './bills'
 import { digest, load, save, query } from './store'
 import { gateway, template, InputError } from './extract'
 
@@ -23,7 +24,7 @@ const types: Record<string, string> = {
   csv: 'text/csv',
 }
 export type Upload = { name: string; data: Buffer }
-export async function storeFiles(input: Upload[], demo: boolean) {
+export async function storeFiles(input: Upload[], demo: boolean, member = false) {
   const files: Upload[] = []
   let size = 0
   function check(n: number) {
@@ -53,6 +54,15 @@ export async function storeFiles(input: Upload[], demo: boolean) {
   }
   if (!files.length || files.length > 64 || files.reduce((n, f) => n + f.data.length, 0) > LIMIT)
     throw new InputError('Use 1–64 files, up to 20 MB in total.')
+  if (member) {
+    const required = ['debits.csv', 'invoices.csv', 'orders.csv', 'suppliers.csv']
+    const names = files.map((f) => f.name.split(/[\\/]/).pop()!.toLowerCase())
+    if ([...names].sort().join(',') !== required.join(',') || size > 2 * 1024 * 1024)
+      throw new InputError(
+        'Upload invoices.csv, orders.csv, suppliers.csv and debits.csv together (2 MB max). Use the sample desk for the sample ZIP.',
+      )
+    readBills(files[names.indexOf('invoices.csv')].data)
+  }
   const sources: Source[] = []
   for (const f of files) {
     const name = f.name
@@ -74,7 +84,8 @@ export async function storeFiles(input: Upload[], demo: boolean) {
       throw new InputError(
         'Use the original sample files in the demo. Private desks accept other files.',
       )
-    if (!demo && known.has(digest(f.data))) throw new InputError('Keep sample files in the demo desk.')
+    if (!demo && !member && known.has(digest(f.data)))
+      throw new InputError('Keep sample files in the demo desk.')
     sources.push({ name, type, hash: await save(f.data) })
   }
   return sources.sort((a, b) => a.name.localeCompare(b.name))
@@ -98,7 +109,10 @@ export async function ingest(files: Source[]) {
     references: [],
     records: { orders: [], suppliers: [], debits: [] },
   }
-  for (const f of files.filter((f) => f.type === 'text/csv')) {
+  const structured = files.find((f) => f.name.toLowerCase() === 'invoices.csv')
+  if (structured && (files.length !== 4 || files.some((f) => f.type !== 'text/csv')))
+    throw new InputError('Use only the four CSV files for a spreadsheet run.')
+  for (const f of files.filter((f) => f.type === 'text/csv' && f !== structured)) {
     const name = f.name.toLowerCase()
     if (
       !['orders.csv', 'suppliers.csv', 'debits.csv'].includes(name) ||
@@ -130,14 +144,34 @@ export async function ingest(files: Source[]) {
       if (!validHeader || rows.length > 10000) throw new Error()
       if (name === 'orders.csv') batch.records.orders = orderSchema.array().parse(rows)
       if (name === 'suppliers.csv') batch.records.suppliers = supplierSchema.array().min(1).parse(rows)
-      if (name === 'debits.csv') batch.records.debits = debitSchema.array().parse(rows)
-    } catch {
+      if (name === 'debits.csv') {
+        const parsed = debitSchema.array().safeParse(rows)
+        if (!parsed.success) {
+          const [row, column] = parsed.error.issues[0].path
+          throw new InputError(
+            'Check ' +
+              String(column) +
+              ' in debits.csv row ' +
+              (Number(row) + 2) +
+              '. Use YYYY-MM-DD for the debit date.',
+          )
+        }
+        batch.records.debits = parsed.data
+      }
+    } catch (error) {
+      if (error instanceof InputError) throw error
       throw new InputError('Check the columns and values in ' + name + ' against the sample CSV.')
     }
     batch.references.push(f)
   }
   if (batch.references.length !== 3)
     throw new InputError('Include orders.csv, suppliers.csv and debits.csv with the invoices.')
+  if (structured) {
+    batch.entries = readBills(await load(structured.hash)).map((reading) => ({
+      source: structured,
+      reading,
+    }))
+  }
   for (const source of files.filter((f) => f.type !== 'text/csv'))
     batch.entries.push({ source, reading: await readInvoice(source) })
   if (!batch.entries.length) throw new InputError('Add at least one invoice.')

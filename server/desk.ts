@@ -6,7 +6,7 @@ import { InputError, configured } from './extract'
 import { ingest } from './import'
 import { query } from './store'
 
-export type User = { desk: string; by: string; demo: boolean }
+export type User = { desk: string; by: string; demo: boolean; member?: boolean }
 export class Conflict extends Error {}
 export async function append(desk: string, revision: number, event: Event) {
   const rows = await query(
@@ -36,6 +36,22 @@ export function view(user: User, events: Event[], selected?: string): Desk {
   return {
     run,
     runs,
+    member: user.member,
+    summaries: events
+      .filter((e) => e.kind === 'queued')
+      .reverse()
+      .map((e) => {
+        const items = events.filter((item) => item.run === e.run)
+        const checked = items.findLast((item) => item.results)
+        return {
+          run: e.run,
+          at: e.at,
+          count: checked?.results?.length ?? 0,
+          flagged: checked?.results?.filter((r) => r.status !== 'Pass').length ?? 0,
+          approved: items.flatMap((item) => item.payments ?? []).length,
+          failed: items.some((item) => item.kind === 'failed'),
+        }
+      }),
     by: user.by,
     revision: events.length,
     demo: user.demo,

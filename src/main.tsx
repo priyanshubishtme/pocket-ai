@@ -5,6 +5,7 @@ import { Guide } from './Guide'
 import { guides } from './guides'
 import './base.css'
 import './home.css'
+const Account = lazy(() => import('./Account'))
 const Desk = lazy(() => import('./Desk'))
 function App() {
   const [route, set] = useState(location.hash)
@@ -26,6 +27,12 @@ function App() {
     window.addEventListener('hashchange', listen)
     return () => window.removeEventListener('hashchange', listen)
   }, [])
+  if (route === '#signup' || route === '#signin')
+    return (
+      <Suspense fallback={<p role="status">Opening account…</p>}>
+        <Account key={route} signup={route === '#signup'} />
+      </Suspense>
+    )
   if (page) return <Guide page={page} />
   if (route === '#demo' || route === '#desk')
     return (

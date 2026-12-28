@@ -44,6 +44,12 @@ export async function init() {
 }
 async function migrate(execute: (statement: string) => Promise<unknown>) {
   await execute(
+    'CREATE TABLE IF NOT EXISTS vouch_users (username text PRIMARY KEY, desk text UNIQUE NOT NULL, salt text NOT NULL, verifier text NOT NULL)',
+  )
+  await execute(
+    'CREATE TABLE IF NOT EXISTS vouch_sessions (token text PRIMARY KEY, desk text NOT NULL REFERENCES vouch_users(desk), expires bigint NOT NULL)',
+  )
+  await execute(
     'CREATE TABLE IF NOT EXISTS vouch_events (desk text NOT NULL, revision integer NOT NULL CHECK(revision>0), kind text NOT NULL, payload text NOT NULL, PRIMARY KEY(desk,revision))',
   )
   await execute('CREATE TABLE IF NOT EXISTS vouch_files (hash text PRIMARY KEY, content bytea NOT NULL)')

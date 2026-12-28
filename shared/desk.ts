@@ -26,6 +26,15 @@ export type Event = {
 export type Desk = {
   revision: number
   run: string
+  member?: boolean
+  summaries?: {
+    run: string
+    at: string
+    count: number
+    flagged: number
+    approved: number
+    failed: boolean
+  }[]
   demo: boolean
   by: string
   connected: boolean

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { readBills } from '../server/bills'
 import { it, expect } from 'vitest'
 import { unzipSync } from 'fflate'
 process.env.SQLITE_PATH = ':memory:'
@@ -51,3 +54,48 @@ it('runs the demo through HTTP with desk isolation and guarded downloads', async
   expect((await get(path)).statusCode).toBe(400)
   await app.close()
 }, 20000)
+it('checks spreadsheet dates and keeps signed-in runs separate across logout and login', async () => {
+  await init()
+  const app = await api()
+  const username = 'test' + randomUUID().slice(0, 8)
+  const password = randomUUID()
+  let cookie = ''
+  const post = (url: string, payload: object) =>
+    app.inject({ method: 'POST', url: '/api/' + url, headers: { 'x-vouch': 'desk', cookie }, payload })
+  const desk = () => app.inject({ url: '/api/desk', headers: { cookie } })
+  const account = async (mode: string, user = username) => {
+    const result = await post('account', { username: user, password, mode })
+    expect(result.statusCode).toBe(200)
+    cookie = String(result.headers['set-cookie']).split(';')[0]
+  }
+  await account('signup')
+  expect((await desk()).json().member).toBe(true)
+  expect((await post('account', { username, password, mode: 'signup' })).statusCode).toBe(400)
+  const archive = readFileSync('public/spreadsheets.zip')
+  const bills = Buffer.from(unzipSync(archive)['invoices.csv']).toString()
+  expect(() => readBills(Buffer.from(bills.replace('2026-12-08', '08/12/2026')))).toThrow('row 2')
+  expect(() => readBills(Buffer.from(bills.replace('2026-12-28', '2025-12-28')))).toThrow('due date')
+  expect(
+    (
+      await post('import', {
+        revision: 0,
+        files: [{ name: 'sheets.zip', data: archive.toString('base64') }],
+      })
+    ).statusCode,
+  ).toBe(200)
+  await processNext()
+  const state = (await desk()).json()
+  expect(state.rows.map((r: { status: string }) => r.status)).toEqual(['Review', 'Pass'])
+  expect(state.rows[0].invoice.date).toBe('2026-12-08')
+  expect(state.rows[0].invoice.due).toBe('2026-12-28')
+  await post('session', { reset: true })
+  expect((await desk()).statusCode).toBe(400)
+  expect((await post('account', { username, password: randomUUID(), mode: 'signin' })).statusCode).toBe(
+    400,
+  )
+  await account('signup', username + 'b')
+  expect((await desk()).json().rows).toHaveLength(0)
+  await account('signin')
+  expect((await desk()).json().run).toBe(state.run)
+  await app.close()
+}, 30000)

@@ -145,10 +145,18 @@ export default function Home() {
         <div className="home">
           <header>
             <Brand />
-            <nav aria-label="Main">{links}</nav>
-            <a className="enter" href="#desk">
-              Open desk <ArrowUpRight />
-            </a>
+            <nav aria-label="Main">
+              {links}
+              <a href="#desk">
+                Open desk <ArrowUpRight size={15} />
+              </a>
+            </nav>
+            <div className="accountLinks">
+              <a href="#signin">Sign in</a>
+              <a className="signupLink" href="#signup">
+                Sign up
+              </a>
+            </div>
             <button className="mobile icon" aria-label="Menu" onClick={() => open('Menu')}>
               <Menu />
             </button>
@@ -223,6 +231,7 @@ export default function Home() {
               {panel === 'Menu' ? (
                 <nav className="links" aria-label="Mobile">
                   {links}
+                  <a href="#desk">Open desk</a>
                 </nav>
               ) : (
                 <Tour close={close} />

@@ -716,3 +716,39 @@ form input:disabled {
   border-radius: 9px;
   border: 1px solid var(--border);
 }
+.account {
+  padding-top: 24px;
+}
+.account .welcome {
+  max-width: 490px;
+  margin: 22px auto;
+}
+.account .banner {
+  height: 104px;
+}
+.account .welcomeBody {
+  padding: 26px 30px;
+}
+.account form small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.account .primary {
+  width: 100%;
+}
+.account .welcomeBody p,
+.dateHint {
+  margin: 14px 0;
+}
+.deskTop > .wrap,
+.deskTop .row {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 68px;
+}
+.deskTop > .wrap {
+  padding: 8px 0;
+}
+.deskTop .row {
+  min-height: 0;
+}

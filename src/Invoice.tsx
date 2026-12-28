@@ -21,7 +21,7 @@ export function Badge({ status }: { status: Result['status'] }) {
     </span>
   )
 }
-function fields(r: Reading) {
+function fields(r: Reading, csv = false) {
   const { lines, taxes, ...header } = r
   return [header, ...lines, ...taxes].flatMap((group, index) =>
     Object.entries(group).map(([label, field]) => (
@@ -232,22 +232,30 @@ export function Invoice({
           <Original source={source} />
           {source.type === 'application/pdf' ? (
             <iframe title="Original invoice" src={'/api/file/' + source.hash} />
+          ) : source.type === 'text/csv' ? (
+            <p>Spreadsheet row {row.id + 2}. Download the original CSV above to check the values.</p>
           ) : (
             <img className="scan" alt="Original invoice" src={'/api/file/' + source.hash} />
           )}
-          <h3>Extracted fields</h3>
-          <p>Each field lists confidence and its page and block on the document.</p>
+          <h3>{source.type === 'text/csv' ? 'Imported values' : 'Extracted fields'}</h3>
+          {source.type !== 'text/csv' && (
+            <p>Each field lists confidence and its page and block on the document.</p>
+          )}
           <div className="math">
             <table>
               <thead>
                 <tr>
                   <th>Field</th>
                   <th>Value</th>
-                  <th>Confidence</th>
-                  <th>Source</th>
+                  {source.type !== 'text/csv' && (
+                    <>
+                      <th>Confidence</th>
+                      <th>Source</th>
+                    </>
+                  )}
                 </tr>
               </thead>
-              <tbody>{fields(r)}</tbody>
+              <tbody>{fields(r, source.type === 'text/csv')}</tbody>
             </table>
           </div>
           <h3>Reference files</h3>

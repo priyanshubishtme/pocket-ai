@@ -10,6 +10,7 @@ import { events, view, decide, append, queue, Conflict, type User } from './desk
 import { digest, load } from './store'
 import { InputError, configured } from './extract'
 import { storeFiles, seed } from './import'
+import { login, member, revoke } from './accounts'
 import { audit, bank } from './export'
 
 const id = z.number().int().nonnegative()
@@ -38,12 +39,12 @@ function current(cookie?: string) {
   const [id, expiry, signature] = cookie.split('.')
   if (!/^\d+$/.test(expiry) || Number(expiry) <= Date.now() || !/^[a-f0-9]{64}$/.test(signature)) return
   if (!timingSafeEqual(Buffer.from(signature), Buffer.from(sign(id + '.' + expiry)))) return
-  if (accounts.has(id) || /^demo-[a-f0-9]{64}$/.test(id)) return id
+  if (accounts.has(id) || /^(demo|login)-[a-f0-9]{64}$/.test(id)) return id
 }
-function auth(req: FastifyRequest): User {
+async function auth(req: FastifyRequest): Promise<User> {
   const token = current(req.cookies.vouch)
   if (token) {
-    const account = accounts.get(token)
+    const account = token.startsWith('login-') ? await member(token) : accounts.get(token)
     if (account) return account
     if (/^demo-[a-f0-9]{64}$/.test(token)) return { desk: token, by: 'Meera Shah', demo: true }
   }
@@ -89,31 +90,45 @@ export async function api(production = false, onQueued?: () => void) {
     })
   })
   app.get('/api/health', async () => ({ ok: true }))
+  const options = (req: FastifyRequest) => ({
+    httpOnly: true,
+    sameSite: 'strict' as const,
+    secure: req.protocol === 'https',
+    path: '/',
+    maxAge: lifetime,
+  })
+  app.post(
+    '/api/account',
+    { bodyLimit: 2048, config: { rateLimit: { max: 8 } } },
+    async (req, reply) => {
+      const token = await login(req.body)
+      await revoke(current(req.cookies.vouch))
+      reply.setCookie('vouch', issue(token), options(req))
+      return { ok: true }
+    },
+  )
   app.post('/api/session', { config: { rateLimit: { max: 20 } } }, async (req, reply) => {
     const { key, reset } = z
       .strictObject({ key: z.string().optional(), reset: z.boolean().optional() })
       .parse(req.body)
     let token = current(req.cookies.vouch)
+    const oldToken = token
+    if (token?.startsWith('login-') && !(await member(token))) token = undefined
     if (key) {
       token = digest(secret + key)
       if (!accounts.has(token)) throw new InputError('Access key not recognised.')
     } else if (reset || !token) token = 'demo-' + randomBytes(32).toString('hex')
-    reply.setCookie('vouch', issue(token), {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: req.protocol === 'https',
-      path: '/',
-      maxAge: lifetime,
-    })
-    return { demo: !accounts.has(token), privateAvailable: accounts.size > 0 }
+    if (oldToken !== token) await revoke(oldToken)
+    reply.setCookie('vouch', issue(token), options(req))
+    return { demo: token.startsWith('demo-'), privateAvailable: accounts.size > 0 }
   })
   app.get('/api/desk', async (req) => {
-    const user = auth(req)
+    const user = await auth(req)
     const { run } = z.object({ run: z.uuid().optional() }).parse(req.query)
     return view(user, await events(user.desk), run)
   })
   app.post('/api/import', { config: { rateLimit: { max: 10 } } }, async (req) => {
-    const user = auth(req)
+    const user = await auth(req)
     const { revision, files } = z
       .strictObject({
         revision: id,
@@ -125,17 +140,17 @@ export async function api(production = false, onQueued?: () => void) {
       })
       .parse(req.body)
     if (!files && !user.demo) throw new InputError('Use the demo desk for samples.')
-    if (!user.demo && !configured())
+    if (!user.demo && !user.member && !configured())
       throw new InputError('Connect the extraction provider before submitting documents.')
     const input = files?.map((f) => ({ name: f.name, data: Buffer.from(f.data, 'base64') })) ?? [
       { name: 'sample.zip', data: seed },
     ]
-    await queue(user, revision, await storeFiles(input, user.demo))
+    await queue(user, revision, await storeFiles(input, user.demo, user.member))
     onQueued?.()
     return { queued: true }
   })
   app.post('/api/action', async (req) => {
-    const user = auth(req)
+    const user = await auth(req)
     const body = z.strictObject({ revision: id, run: z.uuid(), action }).parse(req.body)
     const history = await events(user.desk)
     if (body.revision !== history.length || body.run !== view(user, history).run)
@@ -144,7 +159,7 @@ export async function api(production = false, onQueued?: () => void) {
     return { ok: true }
   })
   app.get('/api/file/:hash', async (req, reply) => {
-    const user = auth(req)
+    const user = await auth(req)
     const { hash } = z.object({ hash: z.string() }).parse(req.params)
     const source = (await events(user.desk)).flatMap((e) => e.files ?? []).find((f) => f.hash === hash)
     if (!source) throw new InputError('No such file.')
@@ -157,7 +172,7 @@ export async function api(production = false, onQueued?: () => void) {
       .send(await load(hash))
   })
   app.post('/api/export', async (req, reply) => {
-    const user = auth(req)
+    const user = await auth(req)
     const { revision, format, run } = z
       .strictObject({ revision: id, format: z.enum(['csv', 'zip']), run: z.uuid() })
       .parse(req.body)
