@@ -2,7 +2,9 @@ import { useState, useEffect } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
+  ClipboardCheck,
+  ReceiptText,
+  CircleAlert,
   Play,
   Menu,
   Plus,
@@ -182,28 +184,49 @@ export default function Home() {
           </button>
         </div>
       </div>
-      <div className="trail" aria-hidden="true">
-        <svg viewBox="0 0 400 340" preserveAspectRatio="none">
-          <path
-            d="M70 288 C90 140 220 264 214 142 S362 172 385 8"
-            fill="none"
-            stroke="#ffddba"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeDasharray="6 10"
-          />
-        </svg>
-        {['Read invoice', 'Match order', 'Verify totals'].map((n, i) => (
-          <div className={'float f' + i} key={n}>
-            <span>{i !== 2 ? <Check strokeWidth={3} /> : null}</span>
+      <figure className="scene">
+        <img
+          src="/invoice-review.webp"
+          alt="An accountant compares a supplier invoice with the order on her laptop beside the delivered parcels."
+          fetchPriority="high"
+        />
+        <figcaption className="trail" aria-label="Example from invoice INV-2291">
+          <svg viewBox="0 0 200 300" preserveAspectRatio="none" aria-hidden="true">
+            <path
+              d="M110 30 C235 63 185 135 100 150 S-3 247 106 280"
+              fill="none"
+              stroke="#ffe3c3"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray="5 8"
+            />
+          </svg>
+          <div className="float order">
+            <span>
+              <ClipboardCheck />
+            </span>
             <div>
-              {n}
-              <i />
-              <i />
+              Purchase order<strong>40 ordered</strong>
             </div>
           </div>
-        ))}
-      </div>
+          <div className="float billed">
+            <span>
+              <ReceiptText />
+            </span>
+            <div>
+              Invoice<strong>44 billed</strong>
+            </div>
+          </div>
+          <div className="float difference">
+            <span>
+              <CircleAlert />
+            </span>
+            <div>
+              Needs review<strong>4 extra units</strong>
+            </div>
+          </div>
+        </figcaption>
+      </figure>
       {panel && (
         <Modal title={panel} close={close}>
           {panel === 'Menu' ? (

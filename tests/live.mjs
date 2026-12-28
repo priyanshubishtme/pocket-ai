@@ -23,7 +23,9 @@ async function request(path, body, status = 200) {
 }
 const page = await (await request('/')).text()
 assert.match(page, /<title>Vouch/)
-for (const [, path] of page.matchAll(/(?:href|src)="(\/(?:assets\/[^"]+|meadow.webp|mark.svg))"/g)) {
+for (const [, path] of page.matchAll(
+  /(?:href|src)="(\/(?:assets\/[^"]+|invoice-review\.webp|mark\.svg))"/g,
+)) {
   const res = await request(path)
   assert.ok((await res.arrayBuffer()).byteLength > 100)
 }
