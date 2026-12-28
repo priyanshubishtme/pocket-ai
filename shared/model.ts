@@ -1,3 +1,4 @@
+import type { Review } from './review'
 import { z } from 'zod'
 
 const text = z.string().trim().min(1).max(160)
@@ -70,7 +71,7 @@ export type Records = {
   debits: z.infer<typeof debitSchema>[]
 }
 export type Source = { name: string; hash: string; type: string }
-export type Entry = { source: Source; reading: Reading }
+export type Entry = { source: Source; reading: Reading; review?: Review }
 export type Finding = {
   rule: string
   status: 'Review' | 'Hold' | 'Block'

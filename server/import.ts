@@ -24,7 +24,9 @@ const types: Record<string, string> = {
   csv: 'text/csv',
 }
 export type Upload = { name: string; data: Buffer }
-export async function storeFiles(input: Upload[], demo: boolean, member = false) {
+export async function storeFiles(input: Upload[], demo: boolean, member = false, reviewed = false) {
+  if (reviewed && (!member || demo || input.some((f) => /\.zip$/i.test(f.name))))
+    throw new InputError('Choose individual bills and CSV records.')
   const files: Upload[] = []
   let size = 0
   function check(n: number) {
@@ -75,7 +77,7 @@ export async function storeFiles(input: Upload[], demo: boolean, member = false)
       throw new InputError(
         'Upload bills alone, or include orders.csv, suppliers.csv and debits.csv together.',
       )
-    if (!configured() && docs.some((f) => !known.has(digest(f.data))))
+    if (!reviewed && !configured() && docs.some((f) => !known.has(digest(f.data))))
       throw new InputError(
         'AI extraction is not connected yet. Try the sample PDF or upload spreadsheets.',
       )
@@ -106,6 +108,7 @@ export async function storeFiles(input: Upload[], demo: boolean, member = false)
     sources.push({ name, type, hash: digest(f.data) })
   }
   for (const file of files) await save(file.data)
+  if (reviewed) return sources
   return sources.sort((a, b) => a.name.localeCompare(b.name))
 }
 async function readInvoice(file: Source) {
@@ -121,6 +124,55 @@ async function readInvoice(file: Source) {
   )
   return reading
 }
+export function readReference(batch: Batch, f: Source, data: Buffer) {
+  const name = f.name.toLowerCase()
+  if (
+    !['orders.csv', 'suppliers.csv', 'debits.csv'].includes(name) ||
+    batch.references.some((r) => r.name.toLowerCase() === name)
+  )
+    throw new InputError('Include one each of orders.csv, suppliers.csv and debits.csv.')
+  try {
+    const schema =
+      name === 'orders.csv' ? orderSchema : name === 'suppliers.csv' ? supplierSchema : debitSchema
+    let validHeader = false
+    const rows = parse(data, {
+      columns: (headers: string[]) => {
+        validHeader = [...headers].sort().join(',') === Object.keys(schema.shape).sort().join(',')
+        if (!validHeader) throw new Error()
+        return headers
+      },
+      skip_empty_lines: true,
+      trim: true,
+      bom: true,
+      cast: (v, ctx) =>
+        !ctx.header && ['rate', 'open', 'total'].includes(String(ctx.column)) && /^\d+(\.\d+)?$/.test(v)
+          ? Number(v)
+          : v,
+      max_record_size: 4096,
+      to: 10001,
+    })
+    if (!validHeader || rows.length > 10000) throw new Error()
+    if (name === 'orders.csv') batch.records.orders = orderSchema.array().parse(rows)
+    if (name === 'suppliers.csv') batch.records.suppliers = supplierSchema.array().min(1).parse(rows)
+    if (name === 'debits.csv') {
+      const parsed = debitSchema.array().safeParse(rows)
+      if (!parsed.success) {
+        const [row, column] = parsed.error.issues[0].path
+        throw new InputError(
+          'Check ' +
+            String(column) +
+            ' in debits.csv row ' +
+            (Number(row) + 2) +
+            '. Use YYYY-MM-DD for the debit date.',
+        )
+      }
+      batch.records.debits = parsed.data
+    }
+  } catch (error) {
+    if (error instanceof InputError) throw error
+    throw new InputError('Check the columns and values in ' + name + ' against the sample CSV.')
+  }
+}
 export async function ingest(files: Source[], allowStandalone = false) {
   const batch: Batch = {
     entries: [],
@@ -131,55 +183,7 @@ export async function ingest(files: Source[], allowStandalone = false) {
   if (structured && (files.length !== 4 || files.some((f) => f.type !== 'text/csv')))
     throw new InputError('Use only the four CSV files for a spreadsheet run.')
   for (const f of files.filter((f) => f.type === 'text/csv' && f !== structured)) {
-    const name = f.name.toLowerCase()
-    if (
-      !['orders.csv', 'suppliers.csv', 'debits.csv'].includes(name) ||
-      batch.references.some((r) => r.name.toLowerCase() === name)
-    )
-      throw new InputError('Include one each of orders.csv, suppliers.csv and debits.csv.')
-    try {
-      const schema =
-        name === 'orders.csv' ? orderSchema : name === 'suppliers.csv' ? supplierSchema : debitSchema
-      let validHeader = false
-      const rows = parse(await load(f.hash), {
-        columns: (headers: string[]) => {
-          validHeader = [...headers].sort().join(',') === Object.keys(schema.shape).sort().join(',')
-          if (!validHeader) throw new Error()
-          return headers
-        },
-        skip_empty_lines: true,
-        trim: true,
-        bom: true,
-        cast: (v, ctx) =>
-          !ctx.header &&
-          ['rate', 'open', 'total'].includes(String(ctx.column)) &&
-          /^\d+(\.\d+)?$/.test(v)
-            ? Number(v)
-            : v,
-        max_record_size: 4096,
-        to: 10001,
-      })
-      if (!validHeader || rows.length > 10000) throw new Error()
-      if (name === 'orders.csv') batch.records.orders = orderSchema.array().parse(rows)
-      if (name === 'suppliers.csv') batch.records.suppliers = supplierSchema.array().min(1).parse(rows)
-      if (name === 'debits.csv') {
-        const parsed = debitSchema.array().safeParse(rows)
-        if (!parsed.success) {
-          const [row, column] = parsed.error.issues[0].path
-          throw new InputError(
-            'Check ' +
-              String(column) +
-              ' in debits.csv row ' +
-              (Number(row) + 2) +
-              '. Use YYYY-MM-DD for the debit date.',
-          )
-        }
-        batch.records.debits = parsed.data
-      }
-    } catch (error) {
-      if (error instanceof InputError) throw error
-      throw new InputError('Check the columns and values in ' + name + ' against the sample CSV.')
-    }
+    readReference(batch, f, await load(f.hash))
     batch.references.push(f)
   }
   if (allowStandalone && !structured && batch.references.length === 0) batch.extractionOnly = true

@@ -1,3 +1,4 @@
+import { submitReview } from './review'
 import Fastify, { type FastifyRequest } from 'fastify'
 import cookie from '@fastify/cookie'
 import rateLimit from '@fastify/rate-limit'
@@ -127,6 +128,9 @@ export async function api(production = false, onQueued?: () => void) {
     const { run } = z.object({ run: z.uuid().optional() }).parse(req.query)
     return view(user, await events(user.desk), run)
   })
+  app.post('/api/review', { config: { rateLimit: { max: 10 } } }, async (req) =>
+    submitReview(await auth(req), req.body),
+  )
   app.post('/api/import', { config: { rateLimit: { max: 10 } } }, async (req) => {
     const user = await auth(req)
     const { revision, files } = z

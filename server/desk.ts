@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { defaults, type Source, type Invoice } from '../shared/model'
+import { defaults, type Source, type Batch, type Invoice } from '../shared/model'
 import { outstanding, type Event, type Desk, type Action } from '../shared/desk'
 import { verify } from '../shared/verify'
 import { InputError, configured } from './extract'
@@ -24,7 +24,7 @@ export async function events(desk: string): Promise<Event[]> {
 }
 export function view(user: User, events: Event[], selected?: string): Desk {
   const runs = events
-    .filter((e) => e.kind === 'queued')
+    .filter((e) => e.kind === 'queued' || e.reviewed)
     .map((e) => e.run)
     .reverse()
   const run = selected ?? runs[0] ?? ''
@@ -38,7 +38,7 @@ export function view(user: User, events: Event[], selected?: string): Desk {
     runs,
     member: user.member,
     summaries: events
-      .filter((e) => e.kind === 'queued')
+      .filter((e) => e.kind === 'queued' || e.reviewed)
       .reverse()
       .map((e) => {
         const items = events.filter((item) => item.run === e.run)
@@ -46,6 +46,13 @@ export function view(user: User, events: Event[], selected?: string): Desk {
         return {
           run: e.run,
           at: e.at,
+          title: e.reviewed
+            ? e.batch?.entries
+                .map(({ review }) => [review?.supplier, review?.number].filter(Boolean).join(' · '))
+                .filter(Boolean)
+                .join(', ')
+                .slice(0, 180)
+            : undefined,
           count: checked?.results?.length ?? 0,
           flagged: checked?.results?.filter((r) => r.status !== 'Pass').length ?? 0,
           approved: items.flatMap((item) => item.payments ?? []).length,
@@ -82,6 +89,28 @@ function check(
     }
   }
   return verify(batch, policy, approved)
+}
+// A reviewed run is already structured. Store evidence and the server's checks together in one revision.
+export async function saveReview(user: User, revision: number, files: Source[], batch: Batch) {
+  const existing = await events(user.desk)
+  const state = view(user, existing)
+  if (!user.member || state.pending) throw new InputError('Open a personal desk with no pending run.')
+  if (revision !== state.revision)
+    throw new Conflict('This desk changed. Reopen your current run before saving.')
+  const run = randomUUID()
+  const results = check(existing, batch, state.policy, run)
+  await append(user.desk, revision, {
+    kind: 'checked',
+    reviewed: true,
+    files,
+    policy: state.policy,
+    run,
+    by: user.by,
+    at: new Date().toISOString(),
+    batch,
+    results,
+  })
+  return { run }
 }
 export async function queue(user: User, revision: number, files: Source[]) {
   const existing = await events(user.desk)

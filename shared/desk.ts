@@ -14,6 +14,7 @@ export type Event = {
   run: string
   by: string
   at: string
+  reviewed?: boolean
   files?: Source[]
   batch?: Batch
   error?: string
@@ -30,6 +31,7 @@ export type Desk = {
   summaries?: {
     run: string
     at: string
+    title?: string
     count: number
     flagged: number
     approved: number

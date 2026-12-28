@@ -99,3 +99,98 @@ it('checks spreadsheet dates and keeps signed-in runs separate across logout and
   expect((await desk()).json().run).toBe(state.run)
   await app.close()
 }, 30000)
+it('saves personal browser readings, validates records, and checks prior payments without a model', async () => {
+  await init()
+  const app = await api()
+  const username = 'free' + randomUUID().slice(0, 8)
+  const password = randomUUID()
+  let cookie = ''
+  let remoteAddress = '127.0.0.1'
+  const post = (url: string, payload: object) =>
+    app.inject({
+      remoteAddress,
+      method: 'POST',
+      url: '/api/' + url,
+      headers: { 'x-vouch': 'desk', cookie },
+      payload,
+    })
+  const desk = async (suffix = '') =>
+    (await app.inject({ url: '/api/desk' + suffix, headers: { cookie } })).json()
+  const bill = { name: 'photo.jpg', data: Buffer.from([255, 216, 255, 1, 2, 3]).toString('base64') }
+  const review = {
+    supplier: 'Hill Produce',
+    number: 'HP-002',
+    date: '09/12/2026',
+    due: '2026-12-31',
+    po: 'PO-102',
+    account: '000090004471',
+    gstin: '07ABCDE1000F1Z5',
+    ifsc: 'DEMO0000145',
+    rounding: '0',
+    total: '1180',
+    subtotal: '1000',
+    tax: '180',
+    lines: [{ description: 'Apple crate', qty: '10', rate: '100', amount: '1000' }],
+    taxes: [{ head: 'IGST', rate: '18', amount: '180' }],
+  }
+  const archive = unzipSync(readFileSync('public/spreadsheets.zip'))
+  const records = ['suppliers.csv', 'orders.csv', 'debits.csv'].map((name) => ({
+    name,
+    data: Buffer.from(archive[name]).toString('base64'),
+  }))
+  const data = { revision: 0, username, confirmed: true, bills: [{ file: bill, review }], records }
+  const submit = (extra: object) => post('review', { ...data, ...extra })
+  cookie = String((await post('session', {})).headers['set-cookie']).split(';')[0]
+  expect((await submit({})).statusCode).toBe(400)
+  const login = async (mode: string) => {
+    cookie = String((await post('account', { mode, username, password })).headers['set-cookie']).split(
+      ';',
+    )[0]
+  }
+  await login('signup')
+  expect((await submit({ confirmed: false })).statusCode).toBe(400)
+  expect((await submit({ username: 'someoneelse' })).statusCode).toBe(409)
+  expect((await submit({ records: records.slice(1) })).statusCode).toBe(400)
+  expect((await submit({ records: records.map((r) => ({ ...r, data: 'eA==' })) })).statusCode).toBe(400)
+  const partial = [{ file: bill, review: { ...review, account: '' } }]
+  expect((await submit({ bills: partial })).statusCode).toBe(400)
+  expect((await submit({ bills: partial, records: [] })).statusCode).toBe(200)
+  const held = await desk()
+  expect(held.rows[0]).toMatchObject({ status: 'Hold', allowed: null })
+  expect(held.batch.entries[0].review.date).toBe('09/12/2026')
+  const approve = (state: typeof held) =>
+    post('action', {
+      revision: state.revision,
+      run: state.run,
+      action: { kind: 'approve', ids: [0], on: '2099-01-01' },
+    })
+  expect((await approve(held)).statusCode).toBe(400)
+  expect((await submit({})).statusCode).toBe(409)
+  expect(
+    (await submit({ revision: 1, bills: [{ file: bill, review: { ...review, account: '1234567' } }] }))
+      .statusCode,
+  ).toBe(200)
+  const blocked = await desk()
+  expect(blocked.rows[0].findings[0].rule).toBe('R-08')
+  expect((await approve(blocked)).statusCode).toBe(400)
+  expect((await submit({ revision: 2 })).statusCode).toBe(200)
+  const clean = await desk()
+  expect(clean.rows[0]).toMatchObject({
+    status: 'Pass',
+    allowed: 118000,
+    invoice: { date: '2026-12-09' },
+  })
+  expect((await approve(clean)).statusCode).toBe(200)
+  await post('session', { reset: true })
+  remoteAddress = '127.0.0.2'
+  await login('signin')
+  expect((await desk()).payments[0].invoice).toBe('HP-002')
+  expect((await submit({ revision: 4 })).statusCode).toBe(200)
+  const duplicate = await desk()
+  expect(duplicate.rows[0].findings[0].rule).toBe('R-06')
+  expect(duplicate.summaries).toHaveLength(4)
+  expect((await desk('?run=' + held.run)).batch.entries[0].review.account).toBe('')
+  const zip = await post('export', { revision: 5, format: 'zip', run: clean.run })
+  expect(Object.keys(unzipSync(zip.rawPayload))).toHaveLength(5)
+  await app.close()
+}, 30000)

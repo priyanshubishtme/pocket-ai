@@ -1,3 +1,4 @@
+import { decimal } from './review'
 import {
   inr,
   rupees,
@@ -41,7 +42,7 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
   const seen = new Map<string, number>()
   const reserved = new Map<string, number>()
   for (const old of previous) seen.set(key(old.gstin, old.number, paise(old.total)), -1)
-  return batch.entries.map(({ reading }, id): Result => {
+  return batch.entries.map(({ reading, review }, id): Result => {
     const findings: Finding[] = []
     const add = (
       rule: string,
@@ -58,19 +59,31 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
         'Bill imported for review',
         'Bill only',
         'Order, supplier and bank records',
-        'To check this bill for payment, start a new run with the bill, orders.csv, suppliers.csv and debits.csv.',
+        review
+          ? 'Use “Continue review” to finish the bill and add all three records.'
+          : 'To check this bill for payment, start a new run with the bill, orders.csv, suppliers.csv and debits.csv.',
       )
     const missing: string[] = []
     const parsed = read(reading, missing)
     if (!parsed.success || missing.length) {
-      add(
-        'Scan',
-        'Hold',
-        'A clearer copy is needed',
-        missing.join(', ') || 'Incomplete lines or taxes',
-        'Readable fields with at least 85% confidence',
-        'Ask the supplier for a complete, legible invoice.',
-      )
+      if (review)
+        add(
+          'Scan',
+          'Hold',
+          'Complete the reviewed details',
+          missing.map((m) => m.split(' (')[0]).join(', ') || 'Incomplete values',
+          'Complete bill, item, GST and bank details',
+          'Open the saved review and compare missing values with the original.',
+        )
+      else
+        add(
+          'Scan',
+          'Hold',
+          'A clearer copy is needed',
+          missing.join(', ') || 'Incomplete lines or taxes',
+          'Readable fields with at least 85% confidence',
+          'Ask the supplier for a complete, legible invoice.',
+        )
       return { id, status: 'Hold', computed: null, allowed: null, findings }
     }
     const invoice = parsed.data
@@ -92,6 +105,24 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
           l.description + ' · ' + rupees(l.amount),
           l.qty + ' × ' + rupees(l.rate) + ' = ' + inr(value),
         )
+    }
+    if (review) {
+      const totals = [
+        ['Subtotal', review.subtotal, base],
+        ['GST', review.tax, taxes.reduce((sum, t) => sum + paise(t.amount), 0)],
+      ] as const
+      for (const [label, value, expected] of totals) {
+        if (!value) continue
+        const amount = decimal(value)
+        if (
+          amount === null ||
+          !Number.isSafeInteger(Math.round(amount * 100)) ||
+          amount < 0 ||
+          Math.abs(amount * 100 - paise(amount)) > 0.0001 ||
+          paise(amount) !== expected
+        )
+          add('R-03', 'Block', label + ' differs from the reviewed lines', value, inr(expected))
+      }
     }
     const heads = taxes
       .map((t) => t.head)
