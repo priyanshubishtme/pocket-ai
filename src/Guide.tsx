@@ -94,9 +94,15 @@ export function Guide({ page }: { page: Page }) {
           <p className="intro">{page.intro}</p>
           {page.slug === 'start' && demoLink}
           {page.slug === 'files' && (
-            <a className="primary" href="/sample.zip" download>
-              <Download /> Download sample ZIP
-            </a>
+            <div className="guideEnd">
+              <a className="primary" href="/sample.zip" download>
+                <Download /> Download sample ZIP
+              </a>
+              <a className="secondary" href="/spreadsheets.zip" download>
+                <Download />
+                CSV examples for accounts
+              </a>
+            </div>
           )}
           {page.slug === 'start' && (
             <img

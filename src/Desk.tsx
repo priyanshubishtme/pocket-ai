@@ -410,7 +410,8 @@ export default function Desk({ sample }: { sample: boolean }) {
             <div className="between title">
               <div>
                 <div className="eyebrow">
-                  Run {d.run.slice(0, 8)} · {d.rows.length} invoices
+                  Run {d.run.slice(0, 8)} · {d.rows.length}{' '}
+                  {d.rows.length === 1 ? 'invoice' : 'invoices'}
                 </div>
                 <h1>{tabs[tab]}</h1>
                 {d.history[0] && <div className="tiny">Imported {stamp(d.history[0].at)}</div>}
@@ -608,7 +609,8 @@ export default function Desk({ sample }: { sample: boolean }) {
                   </div>
                   {passes.length > 0 && !archived && (
                     <button className="primary" disabled={busy} onClick={() => confirm(passes)}>
-                      Review {passes.length} passed invoices <ArrowRight />
+                      Review {passes.length} passed {passes.length === 1 ? 'invoice' : 'invoices'}{' '}
+                      <ArrowRight />
                     </button>
                   )}
                 </div>
@@ -712,7 +714,7 @@ export default function Desk({ sample }: { sample: boolean }) {
           )}
           {panel === 'Switch to demo' && (
             <>
-              <p>Sign out of your private desk to use the sample run.</p>
+              <p>Sign out of your desk to use the sample run.</p>
               <button className="primary" onClick={() => run(() => session({ reset: true }, true))}>
                 Continue to demo
               </button>

@@ -205,7 +205,9 @@ export function Flags({ d, inspect, today }: { d: Desk; inspect: (id: number) =>
   return (
     <section className="surface section">
       <div className="between">
-        <h2>{rows.length} flagged bills</h2>
+        <h2>
+          {rows.length} flagged {rows.length === 1 ? 'bill' : 'bills'}
+        </h2>
         <Share d={d} rows={rows} />
       </div>
       <p>
@@ -276,7 +278,12 @@ export function History({ d, change }: { d: Desk; change: (id: string) => void }
               {i === 0 ? 'Current' : 'Archived'} ·{' '}
               {s.failed
                 ? 'Import failed'
-                : s.count + ' bills · ' + s.flagged + ' flagged · ' + s.approved + ' approved'}
+                : s.count +
+                  (s.count === 1 ? ' bill · ' : ' bills · ') +
+                  s.flagged +
+                  ' flagged · ' +
+                  s.approved +
+                  ' approved'}
             </p>
           </div>
           <button className="secondary" onClick={() => change(s.run)}>

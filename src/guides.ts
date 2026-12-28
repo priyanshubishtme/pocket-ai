@@ -47,8 +47,12 @@ export const guides: Guide[] = [
     slug: 'files',
     title: 'Files and templates',
     intro:
-      'Use one invoice per PDF, JPG or PNG. Include the three CSV files below in the same folder or ZIP. The public demo accepts the supplied samples only.',
+      'Sign up to use the spreadsheet examples. A team desk with a reviewer key and an extraction provider also supports PDF, JPG and PNG bills. The public demo accepts only the supplied sample ZIP.',
     sections: [
+      [
+        'Spreadsheet accounts',
+        'Download the four CSV examples. Put one bill per row in invoices.csv with one item and one IGST line. Keep account numbers as text. Use YYYY-MM-DD for the bill date, due date and bank debit date. Upload all four CSVs together, up to 63 bills and 2 MB. Use fictional records in this pilot.',
+      ],
       [
         'orders.csv',
         'List one open order line per row. Use the item description shown on the invoice. Enter the remaining quantity in open and the receipt reference in receipt. Leave receipt blank when delivery has not been confirmed.',
@@ -108,6 +112,14 @@ export const guides: Guide[] = [
       'The payment run gathers the amounts you approve. Vouch prepares two downloads and leaves transfers to your bank.',
     sections: [
       [
+        'Find an earlier run',
+        'Open History to compare import times, flag counts and approvals. Open a run to see its Audit log. Times are shown in India Standard Time. Payment dates are chosen at approval and can differ from the invoice due date.',
+      ],
+      [
+        'Share a report',
+        'Choose Share report in Flag log for filtered bills, Payment run for approvals or Audit log for the whole bill list. Contact client prepares a single-bill draft. Check the recipient before sending. A downloaded report is separate from the full audit pack.',
+      ],
+      [
         'Confirm the run',
         'Check each payee, account ending, amount and payment date. Confirm passed invoices together or approve an eligible exception individually. Approval is final for this run.',
       ],
@@ -135,6 +147,10 @@ export const guides: Guide[] = [
       [
         'Using the public demo',
         'Use only the supplied fictional records. The demo reads text from the sample PDFs on the server without calling an AI provider. A session cookie connects your browser to its sample run.',
+      ],
+      [
+        'Using a spreadsheet account',
+        'Sign up with a username and password to keep your runs between visits. Uploaded CSVs, decisions and records stay on the server after sign-out. This pilot has no password reset or self-service deletion. Use fictional records.',
       ],
       [
         'Using a private desk',

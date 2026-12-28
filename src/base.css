@@ -230,6 +230,8 @@ details[open] p {
     scroll-behavior: smooth;
   }
 }
-html {
-  scrollbar-gutter: stable;
+@supports (scrollbar-gutter: stable) {
+  html:has(dialog[open]) {
+    overflow-y: scroll;
+  }
 }

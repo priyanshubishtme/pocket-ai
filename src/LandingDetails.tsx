@@ -97,8 +97,12 @@ const questions = [
     'Yes. Choose “Try sample run” to see 30 example bills. You can check mistakes and try approving a bill without sharing your own files.',
   ],
   [
+    'How do I upload my own spreadsheet?',
+    'Sign up, download the four example CSV files, and replace the example rows. Upload the four files together. Use YYYY-MM-DD for bill, due and debit dates. For this pilot, use fictional data.',
+  ],
+  [
     'Can I use a photo of a bill?',
-    'Yes, in a private desk. Upload one bill per JPG, PNG or PDF, along with your order, supplier and bank records as CSV files. The public demo only accepts the sample files.',
+    'Yes, with a reviewer key for a private desk connected to an extraction provider. Upload one bill per JPG, PNG or PDF, along with your order, supplier and bank records as CSV files. The public demo only accepts the sample files.',
   ],
   [
     'What if my supplier charged me too much?',
@@ -111,6 +115,10 @@ const questions = [
   [
     'Does AI decide which bills to pay?',
     'No. In a private desk, AI reads the details on a bill. Vouch checks the numbers against your records. You decide what to approve. The demo reads the sample PDFs without using AI.',
+  ],
+  [
+    'How can I share a flagged bill?',
+    'Open Flag log, find the bill and choose Contact client. Review the draft before sending it in your email app. To download a report for several bills, filter the list and choose Share report.',
   ],
   [
     'Does Vouch pay my suppliers?',

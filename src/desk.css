@@ -758,6 +758,10 @@ form input:disabled {
 }
 .tabs button {
   white-space: nowrap;
+  transition:
+    color 0.16s,
+    border-color 0.16s;
+  padding-inline: 8px;
 }
 .flagRow,
 .event.between,
@@ -806,10 +810,14 @@ form input:disabled {
 @media (max-width: 650px) {
   .tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 5px;
   }
+  .tabs button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
   .tabs button {
+    grid-column: span 2;
     border-radius: 8px;
     background: white;
     border: 1px solid var(--border);
@@ -841,4 +849,27 @@ form input:disabled {
   .reportButtons {
     gap: 8px;
   }
+}
+@media (max-width: 360px) {
+  .tabs button {
+    font-size: 11px;
+  }
+  .deskTop .secondary {
+    padding: 8px;
+  }
+  .deskTop .secondary svg {
+    display: none;
+  }
+  .account .welcomeBody {
+    padding: 20px;
+  }
+}
+.account .banner {
+  background: url(/shopkeeper.webp) center 54% / cover;
+}
+.dateHint {
+  padding: 12px 15px;
+  background: #f0f6ff;
+  border-radius: 10px;
+  font-size: 13px;
 }

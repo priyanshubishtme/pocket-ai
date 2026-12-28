@@ -34,6 +34,14 @@ Open [the development site](http://127.0.0.1:5188). The development API runs on 
 | INV-2302 | Block a debit already recorded in the statement |
 | INV-2304 | Block a total that differs by ₹1 |
 
+## Spreadsheet accounts
+
+Choose [Sign up](https://vouch-desk.onrender.com/#signup) and save your username and password. Passwords use salted scrypt. Sessions expire after 12 hours and sign-out revokes the spreadsheet session. There is no password reset or self-service deletion. This is a pilot for fictional data. Set a persistent SESSION_SECRET in production to preserve signed cookies across restarts.
+
+Use the [four CSV examples](public/spreadsheets.zip). Each row in invoices.csv represents a single item bill with one IGST line. Keep leading zeros, use decimal INR amounts, and enter bill, due and debit dates as YYYY-MM-DD. The limit is 63 bills and 2 MB across the four CSVs. The account path does not call a model. The example has two bills, including a quantity mismatch. PDF and photo uploads require a separately configured reviewer desk.
+
+Filter the Flag log by supplier, issue, decision or due date. Contact client opens a single-bill preview. Share report uses the displayed selection, with separate summaries for approved payments and for the run. Download, copy or open a draft locally. Long email drafts require attaching the downloaded report manually. Vouch cannot verify message delivery. History lists earlier runs and Audit log shows recorded events for the selected run.
+
 ## Private desks and imports
 
 Copy `.env.example` to `.env` or use a managed secret store. Never commit credentials. Configure a high-entropy `SESSION_SECRET` and one random access key per reviewer in `DESKS_JSON`. Generate each secret separately with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. The desk identifier groups reviewers with shared access. The first reviewer to start a desk becomes its no-PO approver. Enter the key through **Open desk → Sign in**. This is a pilot access system. Use an identity provider and managed roles before handling real supplier data.
@@ -52,7 +60,7 @@ A blank receipt means the goods are unconfirmed. Supply up-to-date open quantiti
 
 ## Deploy
 
-The [Render Blueprint](render.yaml) runs a free web service with an embedded worker for the demo. The service may need to wake up after inactivity. Connect the repository to Render and supply a pooled Neon PostgreSQL URL with TLS as `DATABASE_URL`. Use PostgreSQL 14 or newer. Initialisation creates three tables, an append-only trigger function and triggers, so the database role needs schema creation privileges. The web process serves the Vite build and Fastify API. Check `/api/health` and run the sample after deployment.
+The [Render Blueprint](render.yaml) runs a free web service with an embedded worker for the demo. The service may need to wake up after inactivity. Connect the repository to Render and supply a pooled Neon PostgreSQL URL with TLS as `DATABASE_URL`. Use PostgreSQL 14 or newer. Initialisation creates the event, document, reading, account and session tables, an append-only trigger function and triggers, so the database role needs schema creation privileges. The web process serves the Vite build and Fastify API. Check `/api/health` and run the sample after deployment.
 
 - The public demo works with PostgreSQL alone. For private desks, configure `SESSION_SECRET`, `DESKS_JSON` and `MODEL_KEY` on the web service. The blueprint sets the OpenAI endpoint and model. Keep all keys in Render's environment settings. Never give the model key to a reviewer or put it in a client-side variable. Use the individual reviewer key to sign in.
 - For a separate ingestion process, set `EXTERNAL_WORKER=true` on the web service and run a single background worker with `npm run worker` using the same database, storage and model settings. The CI smoke test exercises this mode.
