@@ -97,7 +97,12 @@ export type Result = {
   duplicate?: number
   invoice?: Invoice
 }
-export type Batch = { entries: Entry[]; references: Source[]; records: Records }
+export type Batch = {
+  extractionOnly?: boolean
+  entries: Entry[]
+  references: Source[]
+  records: Records
+}
 export const paise = (n: number) => Math.round(n * 100)
 export const inr = (n: number) =>
   '₹' +

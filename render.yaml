@@ -19,3 +19,5 @@ services:
         value: gpt-5.4-mini
       - key: MODEL_URL
         value: https://api.openai.com/v1/chat/completions
+      # Add MODEL_KEY in the Render environment when ready to enable AI for signed-in users.
+      # Keep this secret out of source control. An absent key leaves the sample reader enabled.

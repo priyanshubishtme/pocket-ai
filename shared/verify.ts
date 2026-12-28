@@ -51,6 +51,15 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
       expected: string,
       action?: string,
     ) => findings.push({ rule, status, title, observed, expected, action })
+    if (batch.extractionOnly)
+      add(
+        'Records',
+        'Hold',
+        'Bill imported for review',
+        'Bill only',
+        'Order, supplier and bank records',
+        'To check this bill for payment, start a new run with the bill, orders.csv, suppliers.csv and debits.csv.',
+      )
     const missing: string[] = []
     const parsed = read(reading, missing)
     if (!parsed.success || missing.length) {
@@ -65,6 +74,8 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
       return { id, status: 'Hold', computed: null, allowed: null, findings }
     }
     const invoice = parsed.data
+    if (invoice.due < invoice.date)
+      add('Dates', 'Hold', 'Check the due date', invoice.due, 'On or after ' + invoice.date)
     const { lines, taxes, number, gstin, po, total } = invoice
     let base = 0,
       eligible = 0
@@ -116,6 +127,16 @@ export function verify(batch: Batch, policy: Policy, previous: Invoice[] = []): 
         duplicate < 0 ? 'Already authorised in a prior run' : batch.entries[duplicate].source.name,
       )
     else seen.set(fingerprint, id)
+    if (batch.extractionOnly)
+      return {
+        id,
+        status: findings.some((f) => f.status === 'Block') ? 'Block' : 'Hold',
+        computed,
+        allowed: null,
+        invoice,
+        findings,
+        duplicate,
+      }
     const debit = debits.find((d) => key(d.gstin, d.number) === key(gstin, number))
     if (debit)
       add(

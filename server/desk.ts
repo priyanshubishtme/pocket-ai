@@ -106,7 +106,7 @@ export async function processNext() {
   const desk = String(job.desk)
   let outcome: Event
   try {
-    const batch = await ingest(files)
+    const batch = await ingest(files, desk.startsWith('member-'))
     const results = check(await events(desk), batch, policy, run)
     outcome = { kind: 'checked', run, by: 'Vouch', at: new Date().toISOString(), batch, results }
   } catch (e) {

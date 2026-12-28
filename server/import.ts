@@ -11,7 +11,7 @@ import {
 } from '../shared/model'
 import { readBills } from './bills'
 import { digest, load, save, query } from './store'
-import { gateway, template, InputError } from './extract'
+import { configured, gateway, template, InputError } from './extract'
 
 export const seed = readFileSync('public/sample.zip')
 const known = new Set(Object.values(unzipSync(seed)).map(digest))
@@ -54,7 +54,7 @@ export async function storeFiles(input: Upload[], demo: boolean, member = false)
   }
   if (!files.length || files.length > 64 || files.reduce((n, f) => n + f.data.length, 0) > LIMIT)
     throw new InputError('Use 1–64 files, up to 20 MB in total.')
-  if (member) {
+  if (member && files.every((f) => /\.csv$/i.test(f.name))) {
     const required = ['debits.csv', 'invoices.csv', 'orders.csv', 'suppliers.csv']
     const names = files.map((f) => f.name.split(/[\\/]/).pop()!.toLowerCase())
     if ([...names].sort().join(',') !== required.join(',') || size > 2 * 1024 * 1024)
@@ -62,6 +62,23 @@ export async function storeFiles(input: Upload[], demo: boolean, member = false)
         'Upload invoices.csv, orders.csv, suppliers.csv and debits.csv together (2 MB max). Use the sample desk for the sample ZIP.',
       )
     readBills(files[names.indexOf('invoices.csv')].data)
+  }
+  if (member && files.some((f) => !/\.csv$/i.test(f.name))) {
+    const docs = files.filter((f) => !/\.csv$/i.test(f.name))
+    if (docs.some((f) => !/[.](pdf|jpe?g|png)$/i.test(f.name)))
+      throw new InputError('Choose PDF, JPG or PNG bills.')
+    const references = files
+      .filter((f) => /\.csv$/i.test(f.name))
+      .map((f) => f.name.split(/[\\/]/).pop()!.toLowerCase())
+      .sort()
+    if (references.length && references.join(',') !== 'debits.csv,orders.csv,suppliers.csv')
+      throw new InputError(
+        'Upload bills alone, or include orders.csv, suppliers.csv and debits.csv together.',
+      )
+    if (!configured() && docs.some((f) => !known.has(digest(f.data))))
+      throw new InputError(
+        'AI extraction is not connected yet. Try the sample PDF or upload spreadsheets.',
+      )
   }
   const sources: Source[] = []
   for (const f of files) {
@@ -86,8 +103,9 @@ export async function storeFiles(input: Upload[], demo: boolean, member = false)
       )
     if (!demo && !member && known.has(digest(f.data)))
       throw new InputError('Keep sample files in the demo desk.')
-    sources.push({ name, type, hash: await save(f.data) })
+    sources.push({ name, type, hash: digest(f.data) })
   }
+  for (const file of files) await save(file.data)
   return sources.sort((a, b) => a.name.localeCompare(b.name))
 }
 async function readInvoice(file: Source) {
@@ -103,7 +121,7 @@ async function readInvoice(file: Source) {
   )
   return reading
 }
-export async function ingest(files: Source[]) {
+export async function ingest(files: Source[], allowStandalone = false) {
   const batch: Batch = {
     entries: [],
     references: [],
@@ -164,7 +182,8 @@ export async function ingest(files: Source[]) {
     }
     batch.references.push(f)
   }
-  if (batch.references.length !== 3)
+  if (allowStandalone && !structured && batch.references.length === 0) batch.extractionOnly = true
+  else if (batch.references.length !== 3)
     throw new InputError('Include orders.csv, suppliers.csv and debits.csv with the invoices.')
   if (structured) {
     batch.entries = readBills(await load(structured.hash)).map((reading) => ({
