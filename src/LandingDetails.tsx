@@ -102,7 +102,7 @@ const questions = [
   ],
   [
     'Can I use a photo of a bill?',
-    'Yes, with a reviewer key for a private desk connected to an extraction provider. Upload one bill per JPG, PNG or PDF, along with your order, supplier and bank records as CSV files. The public demo only accepts the sample files.',
+    'Yes. Sign up, choose “PDF or photo” and take a picture or select a JPG, PNG or PDF. If AI is pending, you can preview your file or try the sample PDF. With AI connected, you can read bills without spreadsheets. Payment checks need your order, supplier and bank records.',
   ],
   [
     'What if my supplier charged me too much?',
@@ -114,7 +114,7 @@ const questions = [
   ],
   [
     'Does AI decide which bills to pay?',
-    'No. In a private desk, AI reads the details on a bill. Vouch checks the numbers against your records. You decide what to approve. The demo reads the sample PDFs without using AI.',
+    'No. When connected, AI reads the details on a bill. Vouch checks the numbers against your records. You decide what to approve. The demo reads the sample PDFs without using AI.',
   ],
   [
     'How can I share a flagged bill?',

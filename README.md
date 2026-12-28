@@ -34,11 +34,19 @@ Open [the development site](http://127.0.0.1:5188). The development API runs on 
 | INV-2302 | Block a debit already recorded in the statement |
 | INV-2304 | Block a total that differs by ₹1 |
 
+## Bill photos and PDFs
+
+After sign-up, the desk opens on **PDF or photo**. Select one bill per file or take a JPEG or PNG photo on a supported phone. With no key, personal files stay in the browser in this tab. **Try a sample PDF** submits only the supplied fictional PDF and reads its text without an AI call. The spreadsheet path remains available.
+
+For a local setup, copy [.env.example](.env.example) to the ignored .env file. To enable AI on Render later, create an [OpenAI project API key](https://platform.openai.com/api-keys) with API billing enabled, add it as the server-side `MODEL_KEY` environment variable on the web service and any separate worker, and redeploy. The built-in defaults are `MODEL_NAME=gpt-5.4-mini` and `MODEL_URL=https://api.openai.com/v1/chat/completions`. Never use a VITE_ prefix for secrets. The shared key funds extraction for registered users. Monitor provider usage and set project limits before opening access broadly.
+
+The AI receives the bill file. Vouch validates the returned structure and highlights missing and low-confidence fields. Check results against the original. Test with fictional bills before using a live provider. This workflow supports Indian INR invoices with a common GST rate. A bill without reference records can be read but cannot be approved. To check it for payment, include orders.csv, suppliers.csv and debits.csv with the bill in a new run. Up to 64 files and 20 MB per run.
+
 ## Spreadsheet accounts
 
 Choose [Sign up](https://vouch-desk.onrender.com/#signup) and save your username and password. Passwords use salted scrypt. Sessions expire after 12 hours and sign-out revokes the spreadsheet session. There is no password reset or self-service deletion. This is a pilot for fictional data. Set a persistent SESSION_SECRET in production to preserve signed cookies across restarts.
 
-Use the [four CSV examples](public/spreadsheets.zip). Each row in invoices.csv represents a single item bill with one IGST line. Keep leading zeros, use decimal INR amounts, and enter bill, due and debit dates as YYYY-MM-DD. The limit is 63 bills and 2 MB across the four CSVs. The account path does not call a model. The example has two bills, including a quantity mismatch. PDF and photo uploads require a separately configured reviewer desk.
+Use the [four CSV examples](public/spreadsheets.zip). Each row in invoices.csv represents a single item bill with one IGST line. Keep leading zeros, use decimal INR amounts, and enter bill, due and debit dates as YYYY-MM-DD. The limit is 63 bills and 2 MB across the four CSVs. CSV imports do not call a model. The example has two bills, including a quantity mismatch.
 
 Filter the Flag log by supplier, issue, decision or due date. Contact client opens a single-bill preview. Share report uses the displayed selection, with separate summaries for approved payments and for the run. Download, copy or open a draft locally. Long email drafts require attaching the downloaded report manually. Vouch cannot verify message delivery. History lists earlier runs and Audit log shows recorded events for the selected run.
 

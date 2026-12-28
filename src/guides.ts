@@ -47,10 +47,18 @@ export const guides: Guide[] = [
     slug: 'files',
     title: 'Files and templates',
     intro:
-      'Sign up to use the spreadsheet examples. A team desk with a reviewer key and an extraction provider also supports PDF, JPG and PNG bills. The public demo accepts only the supplied sample ZIP.',
+      'Sign up to choose a bill, take a photo or import spreadsheets. The public demo uses fictional sample files.',
     sections: [
       [
-        'Spreadsheet accounts',
+        'PDF or photo',
+        'Choose one bill per PDF, JPG or PNG. On phones, tap “Take a photo” and keep the full bill in view. Until AI is connected, preview files locally or try the sample PDF. When connected, choose “Read bills” to review supplier details, dates, items, taxes and totals.',
+      ],
+      [
+        'Check a bill for payment',
+        'Bills uploaded alone stay on hold. To run payment checks, start a new run with the bill and use “Add records” to include orders.csv, suppliers.csv and debits.csv. Compare extracted values with the original before approving.',
+      ],
+      [
+        'Spreadsheets',
         'Download the four CSV examples. Put one bill per row in invoices.csv with one item and one IGST line. Keep account numbers as text. Use YYYY-MM-DD for the bill date, due date and bank debit date. Upload all four CSVs together, up to 63 bills and 2 MB. Use fictional records in this pilot.',
       ],
       [
@@ -70,7 +78,7 @@ export const guides: Guide[] = [
       ],
       [
         'Before you upload',
-        'Use UTF-8 CSVs, plain INR amounts and one common GST rate across the invoice. Keep the batch within 64 files and 20 MB uncompressed, with at most 10,000 rows per CSV. Private uploads require a configured extraction provider.',
+        'Use UTF-8 CSVs, plain INR amounts and one common GST rate across the invoice. Keep the batch within 64 files and 20 MB uncompressed, with at most 10,000 rows per CSV. Reading your own PDFs or photos requires a configured AI provider. Spreadsheets work without one.',
       ],
     ],
   },
@@ -149,8 +157,8 @@ export const guides: Guide[] = [
         'Use only the supplied fictional records. The demo reads text from the sample PDFs on the server without calling an AI provider. A session cookie connects your browser to its sample run.',
       ],
       [
-        'Using a spreadsheet account',
-        'Sign up with a username and password to keep your runs between visits. Uploaded CSVs, decisions and records stay on the server after sign-out. This pilot has no password reset or self-service deletion. Use fictional records.',
+        'Using a personal account',
+        'Sign up with a username and password to keep your runs between visits. Submitted files, decisions and records stay on the server after sign-out. This pilot has no password reset or self-service deletion. Use fictional records.',
       ],
       [
         'Using a private desk',
@@ -158,7 +166,7 @@ export const guides: Guide[] = [
       ],
       [
         'Where files go',
-        'Vouch stores original documents, extracted fields and reference records. For new private invoices, the configured AI provider receives the invoice file to extract fields. The three CSVs stay in the application. Vouch can reuse a saved reading for identical files.',
+        'Vouch stores original documents, extracted fields and reference records. When you submit a new bill for AI extraction, the configured AI provider receives the invoice file to extract fields. The three CSVs stay in the application. Vouch can reuse a saved reading for identical files.',
       ],
       [
         'What stays on record',
