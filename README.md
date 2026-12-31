@@ -94,3 +94,7 @@ npm audit
 Run `node tests/live.mjs` to verify the public demo or `node tests/live.mjs --zip` to re-upload the published ZIP. Set `VOUCH_LIVE_TEST=true` when running Vitest to exercise the React review controls against the live API. Each test starts a fresh anonymous session with fictional data.
 
 Run `npm run seed` to regenerate the fictional sample ZIP. Tests cover the sample PDFs, every verifier rule, the model contract with a mock provider, UI interactions, stale writes, prior runs, session isolation and export contents. For a production smoke test, point `TEST_DATABASE_URL` at a disposable PostgreSQL database and run `node tests/smoke.mjs` after building. This starts the web and worker processes separately, imports the ZIP and checks both exports. CI repeats these checks on Linux.
+
+## License
+
+The [MIT license](LICENSE) covers original source code by Priyanshu Bisht. It excludes artwork, fonts, media, datasets, model files and third-party code. Those materials retain their respective terms.
