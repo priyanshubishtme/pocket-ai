@@ -1,5 +1,9 @@
 # Vouch
 
+**Where to start**
+
+Open the sample payment run and compare an invoice with its purchase order and receipt. Resolve discrepancies before reviewer approval. The demo cannot transfer money. Use fictional supplier records.
+
 [Try the live sample run](https://vouch-desk.onrender.com/#demo) · [Open the desk](https://vouch-desk.onrender.com/#desk) · [Download sample files](https://vouch-desk.onrender.com/sample.zip)
 
 Vouch prepares supplier payment runs for an Indian accounts team. It checks invoices against purchase orders, receipt references, supplier records and debits. An authorised reviewer confirms the payee, amount and date. The application has no bank connection and cannot initiate a transfer.
